@@ -5,8 +5,20 @@ const app = express();
 app.use(express.json());
 
 // Minimal CORS for separate Vercel frontend origin
+const normalizeOrigin = (value?: string): string => {
+  const trimmed = value?.trim();
+  if (!trimmed || trimmed === "*") return "*";
+  try {
+    return new URL(trimmed).origin;
+  } catch {
+    return trimmed.replace(/\/+$/, "");
+  }
+};
+
+const allowedOrigin = normalizeOrigin(process.env.CORS_ORIGIN);
+
 app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", process.env.CORS_ORIGIN || "*");
+  res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
   if (req.method === "OPTIONS") {
