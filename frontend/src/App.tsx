@@ -115,6 +115,22 @@ export default function App() {
     }
   }, [user, loadCards]);
 
+  useEffect(() => {
+    if (!user) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        api.me().catch((err) => {
+          if (err instanceof ApiError && err.status === 401) {
+            setUser(null);
+            setCards([]);
+          }
+        });
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [user]);
+
   const handleGoogleCredential = async (credential: string) => {
     if (!credential) {
       setAuthError("Google sign-in failed. Please try again.");
