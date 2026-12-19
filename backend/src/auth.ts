@@ -4,7 +4,8 @@ import jwt from "jsonwebtoken";
 import { getConfig } from "./config";
 
 export const SESSION_COOKIE_NAME = "vc_session";
-const SESSION_TTL_SECONDS = 24 * 60 * 60; // 24h
+const SESSION_TTL_SECONDS = 72 * 60 * 60; // 72h inactivity timeout
+const MAX_SESSION_SECONDS = 15 * 24 * 60 * 60; // 15d absolute max lifetime
 
 export interface AuthUser {
   sub: string;
@@ -54,7 +55,10 @@ export const verifyGoogleCredential = async (credential: string): Promise<AuthUs
   };
 };
 
-export const signSessionToken = (user: AuthUser): string => {
+export const signSessionToken = (
+  user: AuthUser,
+  authTime: number = Math.floor(Date.now() / 1000)
+): string => {
   const { jwtSecret } = getConfig();
   return jwt.sign(
     {
@@ -62,6 +66,7 @@ export const signSessionToken = (user: AuthUser): string => {
       email: user.email,
       name: user.name,
       picture: user.picture,
+      authTime,
     },
     jwtSecret,
     { algorithm: "HS256", expiresIn: SESSION_TTL_SECONDS }
@@ -98,12 +103,35 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction): vo
       res.status(401).json({ error: "Unauthorized" });
       return;
     }
-    req.user = {
+    const now = Math.floor(Date.now() / 1000);
+    const authTime =
+      typeof decoded.authTime === "number"
+        ? decoded.authTime
+        : typeof decoded.iat === "number"
+          ? decoded.iat
+          : now;
+    if (now - authTime > MAX_SESSION_SECONDS) {
+      clearSessionCookie(res);
+      res.status(401).json({ error: "Session expired" });
+      return;
+    }
+
+    const user: AuthUser = {
       sub: decoded.sub,
       email: decoded.email,
       name: typeof decoded.name === "string" ? decoded.name : decoded.email,
       picture: typeof decoded.picture === "string" ? decoded.picture : undefined,
     };
+    req.user = user;
+
+    // Slide the inactivity window forward (throttled to >60s since last issue)
+    if (typeof decoded.iat !== "number" || now - decoded.iat >= 60) {
+      const remaining = Math.min(SESSION_TTL_SECONDS, MAX_SESSION_SECONDS - (now - authTime));
+      if (remaining > 0) {
+        setSessionCookie(res, signSessionToken(user, authTime));
+      }
+    }
+
     next();
   } catch {
     res.status(401).json({ error: "Unauthorized" });
