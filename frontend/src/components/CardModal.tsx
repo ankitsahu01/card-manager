@@ -1,6 +1,6 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { Card, CardFinish, CardPayload, CardType } from "../types";
-import { CameraIcon, CloseIcon, EmvChip, NetworkMark } from "./Icons";
+import { CameraIcon, CloseIcon, NetworkMark } from "./Icons";
 import { BankLogo } from "./BankLogo";
 import { scanCardImage } from "../utils/cardScan";
 
@@ -288,7 +288,6 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                     <h3 className="card-label">{label.trim() || "Card Label"}</h3>
                   </div>
                 </div>
-                <EmvChip light={finish === "titanium"} />
               </header>
 
               <div className="card-middle">

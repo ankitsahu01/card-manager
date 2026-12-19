@@ -3,7 +3,7 @@ import { googleLogout } from "@react-oauth/google";
 import { api, ApiError } from "./api";
 import { AuthUser, Card, CardPayload, CardType } from "./types";
 import { LoginView } from "./components/LoginView";
-import { CardTile } from "./components/CardTile";
+import { CardTile, daysUntilDay } from "./components/CardTile";
 import { CardModal } from "./components/CardModal";
 import {
   CheckIcon,
@@ -179,7 +179,7 @@ export default function App() {
 
   const visibleCards = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return cards.filter((c) => {
+    const filtered = cards.filter((c) => {
       if (filter !== "all" && c.cardType !== filter) return false;
       if (!query) return true;
       return (
@@ -189,6 +189,16 @@ export default function App() {
         c.notes.toLowerCase().includes(query)
       );
     });
+
+    const urgencyScore = (c: Card): number => {
+      if (c.cardType === "Credit" && c.dueDay) {
+        const d = daysUntilDay(c.dueDay);
+        if (d <= 5) return d;
+      }
+      return 999;
+    };
+
+    return [...filtered].sort((a, b) => urgencyScore(a) - urgencyScore(b));
   }, [cards, filter, search]);
 
   if (checkingAuth) {

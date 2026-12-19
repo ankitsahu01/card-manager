@@ -4,7 +4,6 @@ import {
   CheckIcon,
   CopyIcon,
   EditIcon,
-  EmvChip,
   EyeIcon,
   EyeOffIcon,
   NetworkMark,
@@ -38,9 +37,44 @@ const formatOrdinal = (day: number): string => {
   return `${day}th`;
 };
 
+export const daysUntilDay = (day: number): number => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const today = now.getDate();
+
+  const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
+  const targetThisMonth = Math.min(day, daysInMonth(y, m));
+  if (targetThisMonth >= today) {
+    return targetThisMonth - today;
+  }
+  const nextMonth = new Date(y, m + 1, 1);
+  const targetNextMonth = Math.min(day, daysInMonth(nextMonth.getFullYear(), nextMonth.getMonth()));
+  const nextDate = new Date(nextMonth.getFullYear(), nextMonth.getMonth(), targetNextMonth);
+  const todayDate = new Date(y, m, today);
+  return Math.round((nextDate.getTime() - todayDate.getTime()) / 86_400_000);
+};
+
+const getUpcomingBadge = (card: Card): { text: string; urgent: boolean } | null => {
+  if (card.cardType !== "Credit") return null;
+  if (card.dueDay) {
+    const d = daysUntilDay(card.dueDay);
+    if (d === 0) return { text: "Due today", urgent: true };
+    if (d === 1) return { text: "Due tomorrow", urgent: true };
+    if (d <= 5) return { text: `Due in ${d}d`, urgent: true };
+  }
+  if (card.billDay) {
+    const d = daysUntilDay(card.billDay);
+    if (d === 0) return { text: "Bill today", urgent: false };
+    if (d === 1) return { text: "Bill tomorrow", urgent: false };
+    if (d <= 3) return { text: `Bill in ${d}d`, urgent: false };
+  }
+  return null;
+};
+
 export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
   const [revealed, setRevealed] = useState(false);
-  const [copiedField, setCopiedField] = useState<"number" | "cvv" | null>(null);
+  const [copiedField, setCopiedField] = useState<"number" | "expiry" | "cvv" | null>(null);
   const hideTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -62,7 +96,7 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
     });
   };
 
-  const copyText = async (value: string, field: "number" | "cvv", label: string) => {
+  const copyText = async (value: string, field: "number" | "expiry" | "cvv", label: string) => {
     try {
       await navigator.clipboard.writeText(value);
       setCopiedField(field);
@@ -74,7 +108,7 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
     }
   };
 
-  const isLight = card.finish === "titanium";
+  const badge = getUpcomingBadge(card);
 
   return (
     <article className={`card-tile card-finish-${card.finish}`}>
@@ -82,12 +116,18 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
         <div className="card-brand-row">
           <BankLogo label={card.label} />
           <div className="card-top-text">
-            <span className="card-type">{card.cardType}</span>
+            <div className="card-type-row">
+              <span className="card-type">{card.cardType}</span>
+              {badge && (
+                <span className={`card-due-badge ${badge.urgent ? "is-urgent" : ""}`}>
+                  {badge.text}
+                </span>
+              )}
+            </div>
             <h2 className="card-label">{card.label}</h2>
           </div>
         </div>
         <div className="card-top-right">
-          <EmvChip light={isLight} />
           <button
             type="button"
             className="card-icon-btn"
@@ -141,7 +181,18 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
           </div>
           <div>
             <span className="card-meta-label">Expires</span>
-            <span className="card-meta-mono">{card.expiry}</span>
+            <span className="cvv-inline card-meta-mono">
+              {card.expiry}
+              <button
+                type="button"
+                className="cvv-copy-btn"
+                onClick={() => copyText(card.expiry, "expiry", "Expiry copied")}
+                aria-label={`Copy expiry for ${card.label}`}
+                title="Copy expiry"
+              >
+                {copiedField === "expiry" ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+              </button>
+            </span>
           </div>
           <div>
             <span className="card-meta-label">CVV</span>

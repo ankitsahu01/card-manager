@@ -118,20 +118,6 @@ export function CameraIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-export function EmvChip({ light }: { light?: boolean }) {
-  const stroke = light ? "#414753" : "#D4AF37";
-  const fill = light ? "#717785" : "#D4AF37";
-  return (
-    <svg width="34" height="24" viewBox="0 0 36 26" fill="none" aria-hidden="true">
-      <rect x="0.5" y="0.5" width="35" height="25" rx="4" fill={fill} fillOpacity="0.24" stroke={stroke} strokeOpacity="0.7" />
-      <line x1="12" y1="1" x2="12" y2="25" stroke={stroke} strokeOpacity="0.55" />
-      <line x1="24" y1="1" x2="24" y2="25" stroke={stroke} strokeOpacity="0.55" />
-      <line x1="1" y1="9" x2="35" y2="9" stroke={stroke} strokeOpacity="0.55" />
-      <line x1="1" y1="17" x2="35" y2="17" stroke={stroke} strokeOpacity="0.55" />
-    </svg>
-  );
-}
-
 export function NetworkMark({ network }: { network: string }) {
   if (network === "Mastercard") {
     return (

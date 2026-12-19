@@ -630,6 +630,12 @@ textarea:focus-visible,
   gap: 8px;
 }
 
+.card-type-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .card-type {
   display: block;
   font-size: 11px;
@@ -637,6 +643,26 @@ textarea:focus-visible,
   text-transform: uppercase;
   letter-spacing: 0.7px;
   opacity: 0.75;
+}
+
+.card-due-badge {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.2);
+  color: inherit;
+  white-space: nowrap;
+}
+
+.card-due-badge.is-urgent {
+  background: #f59e0b;
+  color: #1c1917;
+}
+
+.card-finish-titanium .card-due-badge:not(.is-urgent) {
+  background: rgba(24, 28, 35, 0.1);
 }
 
 .card-label {
@@ -686,6 +712,8 @@ textarea:focus-visible,
 }
 
 .card-middle {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
