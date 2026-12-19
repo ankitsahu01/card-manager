@@ -28,6 +28,17 @@ const formatExpiryInput = (raw: string) => {
   return digits.length >= 3 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
 };
 
+const isExpiryInPast = (mmYY: string): boolean => {
+  if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(mmYY)) return false;
+  const [mmStr, yyStr] = mmYY.split("/");
+  const mm = Number(mmStr);
+  const yyyy = 2000 + Number(yyStr);
+  const now = new Date();
+  const curYear = now.getFullYear();
+  const curMonth = now.getMonth() + 1;
+  return yyyy < curYear || (yyyy === curYear && mm < curMonth);
+};
+
 const detectPreviewNetwork = (digits: string): string => {
   if (/^4/.test(digits)) return "Visa";
   if (/^(5[1-5]|2[2-7])/.test(digits)) return "Mastercard";
@@ -106,6 +117,18 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
     setError(null);
     setSaving(true);
     try {
+      const trimmedExpiry = expiry.trim();
+      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(trimmedExpiry)) {
+        setError("Expiry must be MM/YY");
+        setSaving(false);
+        return;
+      }
+      if (isExpiryInPast(trimmedExpiry)) {
+        setError("Expiry date cannot be in the past");
+        setSaving(false);
+        return;
+      }
+
       const parseDay = (raw: string): number | null => {
         const trimmed = raw.trim();
         if (!trimmed) return null;

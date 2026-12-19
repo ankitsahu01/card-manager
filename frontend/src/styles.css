@@ -576,10 +576,6 @@ textarea:focus-visible,
   transition: transform 150ms ease-out;
 }
 
-.card-tile:hover {
-  transform: translateY(-2px);
-}
-
 .card-tile::before {
   content: "";
   position: absolute;
@@ -648,6 +644,7 @@ textarea:focus-visible,
   font-size: 16px;
   font-weight: 600;
   line-height: 22px;
+  text-transform: capitalize;
 }
 
 .card-top-right {
