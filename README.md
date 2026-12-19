@@ -1,20 +1,16 @@
-# Card Manager
+# CC Manage
 
 A lightweight web app for storing encrypted debit/credit card details, built as a split **React + Vite** frontend and **Express** backend deployed separately on Vercel.
 
-> **Status:** Deployment skeleton complete. Google SSO, Turso storage, and encrypted card CRUD are planned next.
-
 ## Stack
-- **Frontend (`frontend/`):** React 19, Vite, TypeScript
-- **Backend (`backend/`):** Express 5, TypeScript (Vercel zero-config serverless export)
-- **Planned:** Direct Google Sign-In (`HttpOnly` cookie via `/api/*` rewrite), Turso (SQLite/libSQL), AES-256-GCM encryption
+- **Frontend (`frontend/`):** React 19, Vite, TypeScript, `@react-oauth/google` (VaultCard design system from Stitch)
+- **Backend (`backend/`):** Express 5, TypeScript, Turso (`@libsql/client`), `google-auth-library`, `jsonwebtoken`, `cookie-parser`, `helmet`, `zod`
 
-## Project Structure
-```text
-card-manager/
-├── backend/    # Express + TypeScript API
-└── frontend/   # React + Vite SPA
-```
+## Security Highlights
+- Google Sign-In required for all card APIs (`HttpOnly` session cookies)
+- Per-user ownership enforcement on every read, update, and delete
+- Card payloads encrypted at rest (AES-256-GCM) with masked UI display
+- Strict input validation, security headers, and no-store API caching
 
 ## Local Development
 
@@ -30,24 +26,23 @@ Copy env examples to `.env` and fill in values:
 
 Build and run:
 ```bash
-# Backend
+# Backend (port 3001)
 npm --prefix backend run build
 npm --prefix backend start
 
-# Frontend
+# Frontend (port 5173, proxies /api/* to localhost:3001)
 npm --prefix frontend run dev
 ```
 
 ## Vercel Deployment (Two Projects, One Repo)
 Import this repository twice in Vercel:
-- **Backend:** Root Directory = `backend`
-- **Frontend:** Root Directory = `frontend`
+- **Backend:** Root Directory = `backend` (set `GOOGLE_CLIENT_ID`, `JWT_SECRET`, `ENCRYPTION_KEY`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `CORS_ORIGIN`)
+- **Frontend:** Root Directory = `frontend` (set `VITE_GOOGLE_CLIENT_ID`, plus `/api/*` rewrite in `frontend/vercel.json` pointing to the backend URL)
 
-Set **Settings → Build and Deployment → Ignored Build Step** in both projects to **Custom** (or *Only build if there are changes in a folder*):
+Set **Settings → Build and Deployment → Ignored Build Step** in both projects to (so only the changed folder deploys — `frontend/` or `backend/`):
 ```bash
 git diff HEAD^ HEAD --quiet -- .
 ```
-This ensures changes in `backend/` only deploy the backend, and changes in `frontend/` only deploy the frontend.
 
 ## Environment Variables
-See [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example) for required keys. Never commit `.env` files, and keep `JWT_SECRET` and `ENCRYPTION_KEY` separate.
+See [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example). Never commit `.env` files, and keep `JWT_SECRET` and `ENCRYPTION_KEY` separate.
