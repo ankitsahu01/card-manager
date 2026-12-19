@@ -39,6 +39,8 @@ export default function App() {
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const [pullDistance, setPullDistance] = useState(0);
+  const pullStartYRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -215,8 +217,49 @@ export default function App() {
     );
   }
 
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (modalOpen || deleteTarget || logoutOpen || loadingCards) return;
+    if (window.scrollY <= 0 && e.touches.length === 1) {
+      pullStartYRef.current = e.touches[0].clientY;
+    } else {
+      pullStartYRef.current = null;
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (pullStartYRef.current === null || e.touches.length !== 1) return;
+    if (window.scrollY > 0) {
+      pullStartYRef.current = null;
+      setPullDistance(0);
+      return;
+    }
+    const dy = e.touches[0].clientY - pullStartYRef.current;
+    if (dy > 8) {
+      setPullDistance(Math.min(72, (dy - 8) * 0.45));
+    } else {
+      setPullDistance(0);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (pullStartYRef.current === null) return;
+    pullStartYRef.current = null;
+    if (pullDistance >= 52 && !loadingCards) {
+      setPullDistance(0);
+      void loadCards();
+    } else {
+      setPullDistance(0);
+    }
+  };
+
   return (
-    <div className="app-shell">
+    <div
+      className="app-shell"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+    >
       <header className="top-header">
         <div className="top-header-inner">
           <a href="#top" className="brand">
@@ -278,6 +321,11 @@ export default function App() {
       </header>
 
       <main className="main-content" id="top">
+        {pullDistance > 0 && (
+          <div className="pull-indicator" style={{ height: `${Math.round(pullDistance)}px` }}>
+            <span>{pullDistance >= 52 ? "Release to refresh" : "Pull to refresh"}</span>
+          </div>
+        )}
         <section className="page-hero">
           <div>
             <h1 className="page-title">My Cards</h1>
