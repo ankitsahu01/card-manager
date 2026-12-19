@@ -65,7 +65,7 @@ export const createCardSchema = z
     expiry: expirySchema,
     cvv: cvvSchema,
     network: networkSchema,
-    finish: z.enum(CARD_FINISHES),
+    finish: z.enum(CARD_FINISHES).optional().default("obsidian"),
     notes: z.string().trim().max(300).optional().default(""),
     billDay: dayOfMonthSchema,
     dueDay: dayOfMonthSchema,
@@ -100,7 +100,7 @@ export const updateCardSchema = z
         "CVV must be 3 or 4 digits"
       ),
     network: networkSchema,
-    finish: z.enum(CARD_FINISHES),
+    finish: z.enum(CARD_FINISHES).optional().default("obsidian"),
     notes: z.string().trim().max(300).optional().default(""),
     billDay: dayOfMonthSchema,
     dueDay: dayOfMonthSchema,
