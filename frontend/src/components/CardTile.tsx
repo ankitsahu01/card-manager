@@ -10,6 +10,7 @@ import {
   NetworkMark,
   TrashIcon,
 } from "./Icons";
+import { BankLogo } from "./BankLogo";
 
 interface CardTileProps {
   card: Card;
@@ -68,9 +69,12 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
   return (
     <article className={`card-tile card-finish-${card.finish}`}>
       <header className="card-top">
-        <div>
-          <span className="card-type">{card.cardType}</span>
-          <h2 className="card-label">{card.label}</h2>
+        <div className="card-brand-row">
+          <BankLogo label={card.label} />
+          <div className="card-top-text">
+            <span className="card-type">{card.cardType}</span>
+            <h2 className="card-label">{card.label}</h2>
+          </div>
         </div>
         <div className="card-top-right">
           <EmvChip light={isLight} />

@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Card, CardFinish, CardNetwork, CardPayload, CardType } from "../types";
-import { CloseIcon } from "./Icons";
+import { Card, CardFinish, CardPayload, CardType } from "../types";
+import { CloseIcon, EmvChip, NetworkMark } from "./Icons";
+import { BankLogo } from "./BankLogo";
 
 interface CardModalProps {
   open: boolean;
@@ -16,8 +17,6 @@ const FINISHES: { value: CardFinish; label: string }[] = [
   { value: "emerald", label: "Emerald" },
 ];
 
-const NETWORKS: CardNetwork[] = ["Visa", "Mastercard", "Amex", "RuPay", "Other"];
-
 const formatNumberInput = (raw: string) =>
   raw
     .replace(/\D/g, "")
@@ -29,6 +28,14 @@ const formatExpiryInput = (raw: string) => {
   return digits.length >= 3 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
 };
 
+const detectPreviewNetwork = (digits: string): string => {
+  if (/^4/.test(digits)) return "Visa";
+  if (/^(5[1-5]|2[2-7])/.test(digits)) return "Mastercard";
+  if (/^3[47]/.test(digits)) return "Amex";
+  if (/^(60|65|81|82|508)/.test(digits)) return "RuPay";
+  return "Visa Platinum";
+};
+
 export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps) {
   const [cardType, setCardType] = useState<CardType>("Credit");
   const [label, setLabel] = useState("");
@@ -36,7 +43,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
   const [cardNumber, setCardNumber] = useState("");
   const [expiry, setExpiry] = useState("");
   const [cvv, setCvv] = useState("");
-  const [network, setNetwork] = useState<CardNetwork>("Visa");
+  const [network, setNetwork] = useState("");
   const [finish, setFinish] = useState<CardFinish>("obsidian");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +70,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
       setCardNumber("");
       setExpiry("");
       setCvv("");
-      setNetwork("Visa");
+      setNetwork("");
       setFinish("obsidian");
       setNotes("");
     }
@@ -80,6 +87,14 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
 
   if (!open) return null;
 
+  const digits = cardNumber.replace(/\D/g, "");
+  const previewNumber = cardNumber
+    ? cardNumber
+    : editingCard
+      ? `•••• •••• •••• ${editingCard.last4}`
+      : "•••• •••• •••• 0000";
+  const previewNetwork = network.trim() || (digits ? detectPreviewNetwork(digits) : "Visa Platinum");
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -90,12 +105,12 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
         label: label.trim(),
         cardholderName: cardholderName.trim(),
         expiry: expiry.trim(),
-        network,
+        network: network.trim() || undefined,
         finish,
         notes: notes.trim(),
       };
-      if (cardNumber.trim()) {
-        payload.cardNumber = cardNumber.replace(/\D/g, "");
+      if (digits) {
+        payload.cardNumber = digits;
       } else if (!editingCard) {
         setError("Card number is required");
         setSaving(false);
@@ -127,7 +142,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-panel">
+      <div className="modal-panel modal-panel-wide">
         <header className="modal-header">
           <div>
             <h2 id="card-modal-title" className="modal-title">
@@ -144,119 +159,47 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
           </button>
         </header>
 
-        <form className="modal-form" onSubmit={handleSubmit}>
-          <div className="field">
-            <span className="field-label">Card Type</span>
-            <div className="type-toggle">
-              {(["Credit", "Debit"] as CardType[]).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className={cardType === t ? "is-selected" : ""}
-                  onClick={() => setCardType(t)}
-                >
-                  {t}
-                </button>
-              ))}
+        <div className="modal-layout">
+          <aside className="modal-preview-col" aria-label="Card preview">
+            <span className="field-label preview-heading">Live Preview</span>
+            <div className={`card-tile card-tile-preview card-finish-${finish}`}>
+              <header className="card-top">
+                <div className="card-brand-row">
+                  <BankLogo label={label} />
+                  <div className="card-top-text">
+                    <span className="card-type">{cardType}</span>
+                    <h3 className="card-label">{label.trim() || "Card Label"}</h3>
+                  </div>
+                </div>
+                <EmvChip light={finish === "titanium"} />
+              </header>
+
+              <div className="card-middle">
+                <p className="card-number">{previewNumber}</p>
+              </div>
+
+              <footer className="card-bottom">
+                <div className="card-meta-group">
+                  <div>
+                    <span className="card-meta-label">Cardholder</span>
+                    <span className="card-meta-value card-meta-holder">
+                      {cardholderName.trim() || "Your Name"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="card-meta-label">Expires</span>
+                    <span className="card-meta-mono">{expiry || "MM/YY"}</span>
+                  </div>
+                  <div>
+                    <span className="card-meta-label">CVV</span>
+                    <span className="card-meta-mono">{cvv ? "•".repeat(cvv.length) : "•••"}</span>
+                  </div>
+                </div>
+                <NetworkMark network={previewNetwork} />
+              </footer>
             </div>
-          </div>
 
-          <label className="field">
-            <span className="field-label">Card Label</span>
-            <input
-              className="input"
-              type="text"
-              required
-              maxLength={60}
-              placeholder="e.g., HDFC Millennia"
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-            />
-          </label>
-
-          <label className="field">
-            <span className="field-label">Cardholder Name</span>
-            <input
-              className="input"
-              type="text"
-              required
-              maxLength={80}
-              placeholder="Name on card"
-              value={cardholderName}
-              onChange={(e) => setCardholderName(e.target.value)}
-            />
-          </label>
-
-          <label className="field">
-            <span className="field-label">
-              Card Number{" "}
-              {editingCard && (
-                <span className="field-hint">(leave blank to keep •••• {editingCard.last4})</span>
-              )}
-            </span>
-            <input
-              className="input input-mono"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={23}
-              required={!editingCard}
-              placeholder={editingCard ? `•••• •••• •••• ${editingCard.last4}` : "4532 8910 4421 9084"}
-              value={cardNumber}
-              onChange={(e) => setCardNumber(formatNumberInput(e.target.value))}
-            />
-          </label>
-
-          <div className="field-row-2">
-            <label className="field">
-              <span className="field-label">Expiry Date</span>
-              <input
-                className="input input-mono"
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={5}
-                required
-                placeholder="MM/YY"
-                value={expiry}
-                onChange={(e) => setExpiry(formatExpiryInput(e.target.value))}
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">
-                Security Code {editingCard && <span className="field-hint">(optional)</span>}
-              </span>
-              <input
-                className="input input-mono"
-                type="password"
-                inputMode="numeric"
-                autoComplete="new-password"
-                maxLength={4}
-                required={!editingCard}
-                placeholder={editingCard ? "Keep existing" : "CVV"}
-                value={cvv}
-                onChange={(e) => setCvv(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              />
-            </label>
-          </div>
-
-          <div className="field-row-2">
-            <label className="field">
-              <span className="field-label">Network</span>
-              <select
-                className="input"
-                value={network}
-                onChange={(e) => setNetwork(e.target.value as CardNetwork)}
-              >
-                {NETWORKS.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="field">
+            <div className="preview-finish-picker">
               <span className="field-label">Card Finish</span>
               <div className="swatch-row">
                 {FINISHES.map((item) => (
@@ -273,37 +216,151 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                 ))}
               </div>
             </div>
-          </div>
+          </aside>
 
-          <label className="field">
-            <span className="field-label">
-              Notes <span className="field-hint">(optional)</span>
-            </span>
-            <input
-              className="input"
-              type="text"
-              maxLength={300}
-              placeholder="e.g., Dining rewards, billing date 15th"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </label>
+          <form className="modal-form" onSubmit={handleSubmit}>
+            <div className="field-inline-row">
+              <div className="radio-row" role="radiogroup" aria-label="Card Type">
+                {(["Credit", "Debit"] as CardType[]).map((t) => (
+                  <label key={t} className="radio-option">
+                    <input
+                      type="radio"
+                      name="cardType"
+                      value={t}
+                      checked={cardType === t}
+                      onChange={() => setCardType(t)}
+                    />
+                    <span>{t} Card</span>
+                  </label>
+                ))}
+              </div>
+            </div>
 
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
+            <div className="field-row-2">
+              <label className="field">
+                <span className="field-label">Card Label</span>
+                <input
+                  className="input"
+                  type="text"
+                  required
+                  maxLength={60}
+                  placeholder="e.g., HDFC Millennia"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                />
+              </label>
 
-          <footer className="modal-footer">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? "Saving…" : editingCard ? "Save Changes" : "Save Card"}
-            </button>
-          </footer>
-        </form>
+              <label className="field">
+                <span className="field-label">Cardholder Name</span>
+                <input
+                  className="input"
+                  type="text"
+                  required
+                  maxLength={80}
+                  placeholder="Name on card"
+                  value={cardholderName}
+                  onChange={(e) => setCardholderName(e.target.value)}
+                />
+              </label>
+            </div>
+
+            <label className="field">
+              <span className="field-label">
+                Card Number{" "}
+                {editingCard && (
+                  <span className="field-hint">(leave blank to keep •••• {editingCard.last4})</span>
+                )}
+              </span>
+              <input
+                className="input input-mono"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={23}
+                required={!editingCard}
+                placeholder={editingCard ? `•••• •••• •••• ${editingCard.last4}` : "4532 8910 4421 9084"}
+                value={cardNumber}
+                onChange={(e) => setCardNumber(formatNumberInput(e.target.value))}
+              />
+            </label>
+
+            <div className="field-row-2">
+              <label className="field">
+                <span className="field-label">Expiry Date</span>
+                <input
+                  className="input input-mono"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={5}
+                  required
+                  placeholder="MM/YY"
+                  value={expiry}
+                  onChange={(e) => setExpiry(formatExpiryInput(e.target.value))}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">
+                  Security Code {editingCard && <span className="field-hint">(optional)</span>}
+                </span>
+                <input
+                  className="input input-mono"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  maxLength={4}
+                  required={!editingCard}
+                  placeholder={editingCard ? "Keep existing" : "CVV"}
+                  value={cvv}
+                  onChange={(e) => setCvv(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                />
+              </label>
+            </div>
+
+            <div className="field-row-2">
+              <label className="field">
+                <span className="field-label">Network</span>
+                <input
+                  className="input"
+                  type="text"
+                  maxLength={40}
+                  placeholder="Visa Platinum"
+                  value={network}
+                  onChange={(e) => setNetwork(e.target.value)}
+                />
+              </label>
+
+              <label className="field">
+                <span className="field-label">
+                  Notes <span className="field-hint">(optional)</span>
+                </span>
+                <input
+                  className="input"
+                  type="text"
+                  maxLength={300}
+                  placeholder="e.g., Dining rewards"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </label>
+            </div>
+
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <footer className="modal-footer">
+              <button type="button" className="btn btn-secondary" onClick={onClose}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={saving}>
+                {saving ? "Saving…" : editingCard ? "Save Changes" : "Save Card"}
+              </button>
+            </footer>
+          </form>
+        </div>
       </div>
     </div>
   );

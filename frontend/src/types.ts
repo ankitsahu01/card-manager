@@ -1,6 +1,6 @@
 export type CardType = "Credit" | "Debit";
 export type CardFinish = "obsidian" | "titanium" | "sapphire" | "emerald";
-export type CardNetwork = "Visa" | "Mastercard" | "Amex" | "RuPay" | "Other";
+export type CardNetwork = string;
 
 export interface AuthUser {
   email: string;
