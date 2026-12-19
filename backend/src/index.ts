@@ -96,6 +96,8 @@ const toCardDto = (row: CardRow, userId: string) => {
     expiry: secret.expiry,
     cvv: secret.cvv,
     notes: secret.notes,
+    billDay: row.card_type === "Credit" ? (secret.billDay ?? null) : null,
+    dueDay: row.card_type === "Credit" ? (secret.dueDay ?? null) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -185,6 +187,8 @@ app.post("/api/cards", async (req: Request, res: Response, next: NextFunction) =
       expiry: input.expiry,
       cvv: input.cvv,
       notes: input.notes,
+      billDay: input.cardType === "Credit" ? (input.billDay ?? null) : null,
+      dueDay: input.cardType === "Credit" ? (input.dueDay ?? null) : null,
     });
 
     const db = await getDb();
@@ -277,6 +281,8 @@ app.put("/api/cards/:id", async (req: Request, res: Response, next: NextFunction
       expiry: input.expiry,
       cvv,
       notes: input.notes,
+      billDay: input.cardType === "Credit" ? (input.billDay ?? null) : null,
+      dueDay: input.cardType === "Credit" ? (input.dueDay ?? null) : null,
     });
 
     const updateRes = await db.execute({

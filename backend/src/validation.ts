@@ -37,6 +37,14 @@ const networkSchema = z
   .optional()
   .transform((v) => (v && v.length > 0 ? v : undefined));
 
+const dayOfMonthSchema = z
+  .number()
+  .int()
+  .min(1, "Day must be between 1 and 31")
+  .max(31, "Day must be between 1 and 31")
+  .nullable()
+  .optional();
+
 export const createCardSchema = z
   .object({
     cardType: z.enum(CARD_TYPES),
@@ -48,6 +56,8 @@ export const createCardSchema = z
     network: networkSchema,
     finish: z.enum(CARD_FINISHES),
     notes: z.string().trim().max(300).optional().default(""),
+    billDay: dayOfMonthSchema,
+    dueDay: dayOfMonthSchema,
   })
   .strict();
 
@@ -81,6 +91,8 @@ export const updateCardSchema = z
     network: networkSchema,
     finish: z.enum(CARD_FINISHES),
     notes: z.string().trim().max(300).optional().default(""),
+    billDay: dayOfMonthSchema,
+    dueDay: dayOfMonthSchema,
   })
   .strict();
 

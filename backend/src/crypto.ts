@@ -11,6 +11,8 @@ export interface EncryptedCardPayload {
   expiry: string;
   cvv: string;
   notes: string;
+  billDay?: number | null;
+  dueDay?: number | null;
 }
 
 export interface CipherRecord {
