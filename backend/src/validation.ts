@@ -1,0 +1,87 @@
+import { z } from "zod";
+
+export const CARD_TYPES = ["Credit", "Debit"] as const;
+export const CARD_FINISHES = ["obsidian", "titanium", "sapphire", "emerald"] as const;
+export const CARD_NETWORKS = ["Visa", "Mastercard", "Amex", "RuPay", "Other"] as const;
+
+export type CardType = (typeof CARD_TYPES)[number];
+export type CardFinish = (typeof CARD_FINISHES)[number];
+export type CardNetwork = (typeof CARD_NETWORKS)[number];
+
+export const googleAuthSchema = z
+  .object({
+    credential: z.string().trim().min(10).max(4096),
+  })
+  .strict();
+
+export const uuidParamSchema = z.string().uuid();
+
+const cardNumberSchema = z
+  .string()
+  .transform((v) => v.replace(/\D/g, ""))
+  .refine((v) => v.length >= 12 && v.length <= 19, "Card number must be 12-19 digits");
+
+const expirySchema = z
+  .string()
+  .trim()
+  .regex(/^(0[1-9]|1[0-2])\/\d{2}$/, "Expiry must be MM/YY");
+
+const cvvSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{3,4}$/, "CVV must be 3 or 4 digits");
+
+export const createCardSchema = z
+  .object({
+    cardType: z.enum(CARD_TYPES),
+    label: z.string().trim().min(1).max(60),
+    cardholderName: z.string().trim().min(1).max(80),
+    cardNumber: cardNumberSchema,
+    expiry: expirySchema,
+    cvv: cvvSchema,
+    network: z.enum(CARD_NETWORKS).optional(),
+    finish: z.enum(CARD_FINISHES),
+    notes: z.string().trim().max(300).optional().default(""),
+  })
+  .strict();
+
+export const updateCardSchema = z
+  .object({
+    cardType: z.enum(CARD_TYPES),
+    label: z.string().trim().min(1).max(60),
+    cardholderName: z.string().trim().min(1).max(80),
+    cardNumber: z
+      .string()
+      .optional()
+      .transform((v) => {
+        if (v === undefined) return undefined;
+        const digits = v.replace(/\D/g, "");
+        return digits.length === 0 ? undefined : digits;
+      })
+      .refine(
+        (v) => v === undefined || (v.length >= 12 && v.length <= 19),
+        "Card number must be 12-19 digits"
+      ),
+    expiry: expirySchema,
+    cvv: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v === "" ? undefined : v))
+      .refine(
+        (v) => v === undefined || /^\d{3,4}$/.test(v),
+        "CVV must be 3 or 4 digits"
+      ),
+    network: z.enum(CARD_NETWORKS).optional(),
+    finish: z.enum(CARD_FINISHES),
+    notes: z.string().trim().max(300).optional().default(""),
+  })
+  .strict();
+
+export const detectNetwork = (digits: string): CardNetwork => {
+  if (/^4/.test(digits)) return "Visa";
+  if (/^(5[1-5]|2[2-7])/.test(digits)) return "Mastercard";
+  if (/^3[47]/.test(digits)) return "Amex";
+  if (/^(60|65|81|82|508)/.test(digits)) return "RuPay";
+  return "Other";
+};
