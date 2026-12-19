@@ -1,25 +1,366 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { googleLogout } from "@react-oauth/google";
+import { api, ApiError } from "./api";
+import { AuthUser, Card, CardPayload, CardType } from "./types";
+import { LoginView } from "./components/LoginView";
+import { CardTile } from "./components/CardTile";
+import { CardModal } from "./components/CardModal";
+import { CheckIcon, LogoutIcon, PlusIcon, WalletIcon } from "./components/Icons";
 
-const apiUrl = import.meta.env.VITE_API_URL as string | undefined;
+type FilterValue = "all" | CardType;
 
 export default function App() {
-  const [status, setStatus] = useState<string>(
-    apiUrl ? "Checking backend..." : "VITE_API_URL not set"
-  );
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!apiUrl) return;
-    fetch(`${apiUrl.replace(/\/$/, "")}/api/health`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((data) => setStatus(`Backend OK (${data.timestamp})`))
-      .catch((err: Error) => setStatus(`Backend error: ${err.message}`));
+  const [cards, setCards] = useState<Card[]>([]);
+  const [loadingCards, setLoadingCards] = useState(false);
+  const [cardsError, setCardsError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<FilterValue>("all");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingCard, setEditingCard] = useState<Card | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Card | null>(null);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2200);
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const loadCards = useCallback(async () => {
+    setLoadingCards(true);
+    setCardsError(null);
+    try {
+      const { cards: data } = await api.listCards();
+      setCards(data);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setUser(null);
+        setCards([]);
+      } else {
+        setCardsError(err instanceof Error ? err.message : "Failed to load cards");
+      }
+    } finally {
+      setLoadingCards(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    api
+      .me()
+      .then(({ user: currentUser }) => {
+        setUser(currentUser);
+      })
+      .catch(() => {
+        setUser(null);
+      })
+      .finally(() => {
+        setCheckingAuth(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      void loadCards();
+    }
+  }, [user, loadCards]);
+
+  const handleGoogleCredential = async (credential: string) => {
+    if (!credential) {
+      setAuthError("Google sign-in failed. Please try again.");
+      return;
+    }
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const { user: signedInUser } = await api.loginWithGoogle(credential);
+      setUser(signedInUser);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Sign-in failed");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Clear local session state even if network call fails
+    }
+    googleLogout();
+    setLogoutOpen(false);
+    setModalOpen(false);
+    setEditingCard(null);
+    setDeleteTarget(null);
+    setCards([]);
+    setFilter("all");
+    setUser(null);
+  };
+
+  const handleSaveCard = async (payload: CardPayload, editingId?: string) => {
+    if (editingId) {
+      const { card } = await api.updateCard(editingId, payload);
+      setCards((prev) => prev.map((c) => (c.id === editingId ? card : c)));
+      showToast("Card updated");
+    } else {
+      const { card } = await api.createCard(payload);
+      setCards((prev) => [card, ...prev]);
+      showToast("Card saved");
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await api.deleteCard(deleteTarget.id);
+      setCards((prev) => prev.filter((c) => c.id !== deleteTarget.id));
+      showToast("Card deleted");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setUser(null);
+        setCards([]);
+      } else {
+        setCardsError(err instanceof Error ? err.message : "Could not delete card");
+      }
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
+
+  const visibleCards = useMemo(() => {
+    if (filter === "all") return cards;
+    return cards.filter((c) => c.cardType === filter);
+  }, [cards, filter]);
+
+  if (checkingAuth) {
+    return <main className="center-state">Loading CC Manage…</main>;
+  }
+
+  if (!user) {
+    return (
+      <LoginView
+        onCredential={handleGoogleCredential}
+        error={authError}
+        busy={authBusy}
+      />
+    );
+  }
+
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: "2rem" }}>
-      <h1>Card Manager</h1>
-      <p>Frontend is deployed.</p>
-      <p>{status}</p>
-    </main>
+    <div className="app-shell">
+      <header className="top-header">
+        <div className="top-header-inner">
+          <a href="#top" className="brand">
+            <span className="brand-mark">
+              <WalletIcon size={20} />
+            </span>
+            <span className="brand-name">CC Manage</span>
+          </a>
+
+          <div className="header-actions">
+            <span className="user-chip">{user.email}</span>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setLogoutOpen(true)}
+            >
+              <LogoutIcon size={16} />
+              <span>Log Out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="main-content" id="top">
+        <section className="page-hero">
+          <div>
+            <h1 className="page-title">My Cards</h1>
+            <p className="page-subtitle">
+              Your saved Credit and Debit cards. Details stay masked until you reveal or copy them.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setEditingCard(null);
+              setModalOpen(true);
+            }}
+          >
+            <PlusIcon size={18} />
+            <span>Add Card</span>
+          </button>
+        </section>
+
+        <section className="filter-row">
+          <div role="tablist" aria-label="Filter cards by type" className="segmented">
+            {(
+              [
+                { value: "all", label: "All Cards" },
+                { value: "Credit", label: "Credit" },
+                { value: "Debit", label: "Debit" },
+              ] as { value: FilterValue; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={filter === tab.value}
+                className={`segmented-tab ${filter === tab.value ? "is-active" : ""}`}
+                onClick={() => setFilter(tab.value)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <p className="card-count">
+            {loadingCards
+              ? "Loading…"
+              : `Showing ${visibleCards.length} ${visibleCards.length === 1 ? "card" : "cards"}`}
+          </p>
+        </section>
+
+        {cardsError && (
+          <div className="error-banner" role="alert">
+            {cardsError}
+          </div>
+        )}
+
+        <section className="cards-grid">
+          {visibleCards.map((card) => (
+            <CardTile
+              key={card.id}
+              card={card}
+              onEdit={(c) => {
+                setEditingCard(c);
+                setModalOpen(true);
+              }}
+              onDelete={(c) => setDeleteTarget(c)}
+              onToast={showToast}
+            />
+          ))}
+
+          <div
+            role="button"
+            tabIndex={0}
+            className="add-card-slot"
+            onClick={() => {
+              setEditingCard(null);
+              setModalOpen(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setEditingCard(null);
+                setModalOpen(true);
+              }
+            }}
+          >
+            <span className="add-slot-circle">
+              <PlusIcon size={24} />
+            </span>
+            <h2 className="add-slot-title">Add New Card</h2>
+            <p className="add-slot-desc">Store a Credit or Debit card</p>
+          </div>
+        </section>
+      </main>
+
+      <CardModal
+        open={modalOpen}
+        editingCard={editingCard}
+        onClose={() => setModalOpen(false)}
+        onSave={handleSaveCard}
+      />
+
+      {deleteTarget && (
+        <div
+          className="modal-backdrop"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-dialog-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDeleteTarget(null);
+          }}
+        >
+          <div className="modal-panel modal-panel-sm">
+            <h2 id="delete-dialog-title" className="modal-title">
+              Delete {deleteTarget.label}?
+            </h2>
+            <p className="modal-desc">
+              This removes the card ending in {deleteTarget.last4} permanently.
+            </p>
+            <footer className="modal-footer-plain">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </button>
+              <button type="button" className="btn btn-danger" onClick={confirmDelete}>
+                Delete
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {logoutOpen && (
+        <div
+          className="modal-backdrop"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="logout-dialog-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLogoutOpen(false);
+          }}
+        >
+          <div className="modal-panel modal-panel-sm">
+            <h2 id="logout-dialog-title" className="modal-title">
+              Log out of CC Manage?
+            </h2>
+            <p className="modal-desc">
+              Your stored card details remain safely encrypted in your vault.
+            </p>
+            <footer className="modal-footer-plain">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setLogoutOpen(false)}
+              >
+                Stay Signed In
+              </button>
+              <button type="button" className="btn btn-primary" onClick={handleLogout}>
+                Log Out
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          <span className="toast-icon">
+            <CheckIcon size={16} />
+          </span>
+          <span>{toast}</span>
+        </div>
+      )}
+    </div>
   );
 }

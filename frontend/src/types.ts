@@ -1,0 +1,37 @@
+export type CardType = "Credit" | "Debit";
+export type CardFinish = "obsidian" | "titanium" | "sapphire" | "emerald";
+export type CardNetwork = "Visa" | "Mastercard" | "Amex" | "RuPay" | "Other";
+
+export interface AuthUser {
+  email: string;
+  name: string;
+  picture?: string;
+}
+
+export interface Card {
+  id: string;
+  cardType: CardType;
+  label: string;
+  network: CardNetwork;
+  finish: CardFinish;
+  last4: string;
+  cardholderName: string;
+  cardNumber: string;
+  expiry: string;
+  cvv: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CardPayload {
+  cardType: CardType;
+  label: string;
+  cardholderName: string;
+  cardNumber?: string;
+  expiry: string;
+  cvv?: string;
+  network?: CardNetwork;
+  finish: CardFinish;
+  notes?: string;
+}
