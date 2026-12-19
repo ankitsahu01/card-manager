@@ -240,7 +240,7 @@ export default function App() {
     }
     const dy = e.touches[0].clientY - pullStartYRef.current;
     if (dy > 8) {
-      setPullDistance(Math.min(72, (dy - 8) * 0.45));
+      setPullDistance(Math.min(110, (dy - 8) * 0.55));
     } else {
       setPullDistance(0);
     }
@@ -249,7 +249,7 @@ export default function App() {
   const handleTouchEnd = () => {
     if (pullStartYRef.current === null) return;
     pullStartYRef.current = null;
-    if (pullDistance >= 52 && !loadingCards) {
+    if (pullDistance >= 72 && !loadingCards) {
       setPullDistance(0);
       void loadCards();
     } else {
@@ -328,10 +328,10 @@ export default function App() {
       <main className="main-content" id="top">
         {pullDistance > 0 && (
           <div className="pull-indicator" style={{ height: `${Math.round(pullDistance)}px` }}>
-            <span className={`pull-arrow ${pullDistance >= 52 ? "is-ready" : ""}`}>
+            <span className={`pull-arrow ${pullDistance >= 72 ? "is-ready" : ""}`}>
               <ArrowDownIcon />
             </span>
-            <span>{pullDistance >= 52 ? "Release to refresh" : "Pull to refresh"}</span>
+            <span>{pullDistance >= 72 ? "Release to refresh" : "Pull to refresh"}</span>
           </div>
         )}
         <section className="page-hero">
