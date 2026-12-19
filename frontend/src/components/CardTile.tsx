@@ -164,13 +164,13 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
 
       {(card.cardType === "Credit" && (card.billDay || card.dueDay)) || card.notes ? (
         <div className="card-notes-bar" title={card.notes || undefined}>
-          {[
-            card.cardType === "Credit" && card.billDay ? `Bill ${formatOrdinal(card.billDay)}` : null,
-            card.cardType === "Credit" && card.dueDay ? `Due ${formatOrdinal(card.dueDay)}` : null,
-            card.notes || null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+          {card.cardType === "Credit" && card.billDay && (
+            <span className="card-note-item">Bill: {formatOrdinal(card.billDay)}</span>
+          )}
+          {card.cardType === "Credit" && card.dueDay && (
+            <span className="card-note-item">Due: {formatOrdinal(card.dueDay)}</span>
+          )}
+          {card.notes && <span className="card-note-text">{card.notes}</span>}
         </div>
       ) : null}
     </article>

@@ -561,19 +561,13 @@ textarea:focus-visible,
   width: 100%;
   aspect-ratio: 1.586 / 1;
   border-radius: var(--radius-lg);
-  padding: 18px 20px;
+  padding: 14px 22px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
   box-shadow: 0 18px 34px -16px rgba(19, 24, 38, 0.35), 0 4px 10px -4px rgba(19, 24, 38, 0.16);
   transition: transform 150ms ease-out;
-}
-
-@media (min-width: 640px) {
-  .card-tile {
-    padding: 22px 24px;
-  }
 }
 
 .card-tile:hover {
@@ -794,9 +788,22 @@ textarea:focus-visible,
 .card-notes-bar {
   position: relative;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
   font-size: 11px;
-  opacity: 0.78;
-  margin-top: 4px;
+  opacity: 0.82;
+  margin-top: 12px;
+  min-width: 0;
+}
+
+.card-note-item {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.card-note-text {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
