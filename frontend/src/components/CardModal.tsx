@@ -1,7 +1,8 @@
-import { FormEvent, useEffect, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { Card, CardFinish, CardPayload, CardType } from "../types";
-import { CloseIcon, EmvChip, NetworkMark } from "./Icons";
+import { CameraIcon, CloseIcon, EmvChip, NetworkMark } from "./Icons";
 import { BankLogo } from "./BankLogo";
+import { scanCardImage } from "../utils/cardScan";
 
 interface CardModalProps {
   open: boolean;
@@ -60,11 +61,16 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
   const [billDay, setBillDay] = useState("");
   const [dueDay, setDueDay] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [scanNote, setScanNote] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setScanNote(null);
+    setScanning(false);
     setSaving(false);
     if (editingCard) {
       setCardType(editingCard.cardType);
@@ -99,7 +105,40 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const handleScanFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setError(null);
+    setScanNote(null);
+    setScanning(true);
+    try {
+      const result = await scanCardImage(file);
+      if (!result.cardNumber && !result.expiry && !result.cardholderName) {
+        setError("Could not read card details clearly. Try better lighting or enter manually.");
+        return;
+      }
+      if (result.cardNumber) {
+        setCardNumber(formatNumberInput(result.cardNumber));
+        if (!network.trim()) {
+          const guessed = detectPreviewNetwork(result.cardNumber);
+          if (guessed !== "Visa Platinum") setNetwork(guessed);
+        }
+      }
+      if (result.expiry) setExpiry(result.expiry);
+      if (result.cardholderName && !cardholderName.trim()) {
+        setCardholderName(result.cardholderName);
+      }
+      setScanNote("Scanned locally in your browser — please review before saving.");
+    } catch {
+      setError("Could not scan card image. Please enter details manually.");
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
   if (!open) return null;
@@ -174,6 +213,39 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
       setError(err instanceof Error ? err.message : "Could not save card");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleScanFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setError(null);
+    setScanNote(null);
+    setScanning(true);
+    try {
+      const result = await scanCardImage(file);
+      if (!result.cardNumber && !result.expiry && !result.cardholderName) {
+        setError("Could not read card details clearly. Try better lighting or enter manually.");
+        return;
+      }
+      if (result.cardNumber) {
+        setCardNumber(formatNumberInput(result.cardNumber));
+        if (!network.trim()) {
+          const guessed = detectPreviewNetwork(result.cardNumber);
+          if (guessed !== "Visa Platinum") setNetwork(guessed);
+        }
+      }
+      if (result.expiry) setExpiry(result.expiry);
+      if (result.cardholderName && !cardholderName.trim()) {
+        setCardholderName(result.cardholderName);
+      }
+      setScanNote("Scanned locally in your browser — please review before saving.");
+    } catch {
+      setError("Could not scan card image. Please enter details manually.");
+    } finally {
+      setScanning(false);
     }
   };
 
@@ -264,7 +336,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
           </aside>
 
           <form className="modal-form" onSubmit={handleSubmit}>
-            <div className="field-inline-row">
+            <div className="field-inline-row field-inline-split">
               <div className="radio-row" role="radiogroup" aria-label="Card Type">
                 {(["Credit", "Debit"] as CardType[]).map((t) => (
                   <label key={t} className="radio-option">
@@ -279,7 +351,32 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                   </label>
                 ))}
               </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                hidden
+                onChange={handleScanFile}
+              />
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                disabled={scanning || saving}
+                onClick={() => fileInputRef.current?.click()}
+                title="Scan card photo locally in your browser (never uploaded)"
+              >
+                <CameraIcon size={15} />
+                <span>{scanning ? "Scanning…" : "Scan Card"}</span>
+              </button>
             </div>
+
+            {scanNote && (
+              <p className="scan-note" role="status">
+                {scanNote}
+              </p>
+            )}
 
             <div className="field-row-2">
               <label className="field">
