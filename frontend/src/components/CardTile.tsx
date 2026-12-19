@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { Card } from "../types";
 import {
   CheckIcon,
@@ -9,7 +10,7 @@ import {
   NetworkMark,
   TrashIcon,
 } from "./Icons";
-import { BankLogo } from "./BankLogo";
+import { BankLogo, getBankTheme } from "./BankLogo";
 
 interface CardTileProps {
   card: Card;
@@ -121,9 +122,14 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
 
   const expired = isCardExpired(card.expiry);
   const badge = getUpcomingBadge(card, expired);
+  const theme = getBankTheme(card.label);
+  const cardStyle = {
+    "--card-primary": theme.primaryHex,
+    "--card-accent": theme.accentHex,
+  } as CSSProperties;
 
   return (
-    <article className={`card-tile card-finish-${card.finish}`}>
+    <article className="card-tile" style={cardStyle}>
       {expired && (
         <span className="card-expired-watermark" aria-hidden="true">
           EXPIRED

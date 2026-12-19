@@ -1,7 +1,7 @@
-import { FormEvent, useEffect, useState } from "react";
-import { Card, CardFinish, CardPayload, CardType } from "../types";
+import { FormEvent, useEffect, useState, type CSSProperties } from "react";
+import { Card, CardPayload, CardType } from "../types";
 import { CloseIcon, NetworkMark } from "./Icons";
-import { BankLogo } from "./BankLogo";
+import { BankLogo, getBankTheme } from "./BankLogo";
 
 interface CardModalProps {
   open: boolean;
@@ -9,13 +9,6 @@ interface CardModalProps {
   onClose: () => void;
   onSave: (payload: CardPayload, editingId?: string) => Promise<void>;
 }
-
-const FINISHES: { value: CardFinish; label: string }[] = [
-  { value: "obsidian", label: "Obsidian" },
-  { value: "titanium", label: "Titanium" },
-  { value: "sapphire", label: "Sapphire" },
-  { value: "emerald", label: "Emerald" },
-];
 
 const formatNumberInput = (raw: string) =>
   raw
@@ -55,7 +48,6 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
   const [expiry, setExpiry] = useState("");
   const [cvv, setCvv] = useState("");
   const [network, setNetwork] = useState("");
-  const [finish, setFinish] = useState<CardFinish>("obsidian");
   const [notes, setNotes] = useState("");
   const [billDay, setBillDay] = useState("");
   const [dueDay, setDueDay] = useState("");
@@ -74,7 +66,6 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
       setExpiry(editingCard.expiry);
       setCvv("");
       setNetwork(editingCard.network);
-      setFinish(editingCard.finish);
       setNotes(editingCard.notes || "");
       setBillDay(editingCard.billDay ? String(editingCard.billDay) : "");
       setDueDay(editingCard.dueDay ? String(editingCard.dueDay) : "");
@@ -86,7 +77,6 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
       setExpiry("");
       setCvv("");
       setNetwork("");
-      setFinish("obsidian");
       setNotes("");
       setBillDay("");
       setDueDay("");
@@ -111,6 +101,11 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
       ? `•••• •••• •••• ${editingCard.last4}`
       : "•••• •••• •••• 0000";
   const previewNetwork = network.trim() || (digits ? detectPreviewNetwork(digits) : "Visa Platinum");
+  const previewTheme = getBankTheme(label);
+  const previewStyle = {
+    "--card-primary": previewTheme.primaryHex,
+    "--card-accent": previewTheme.accentHex,
+  } as CSSProperties;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -149,7 +144,6 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
         cardholderName: cardholderName.trim(),
         expiry: expiry.trim(),
         network: network.trim() || undefined,
-        finish,
         notes: notes.trim(),
         billDay: parsedBill,
         dueDay: parsedDue,
@@ -207,7 +201,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
         <div className="modal-layout">
           <aside className="modal-preview-col" aria-label="Card preview">
             <span className="field-label preview-heading">Live Preview</span>
-            <div className={`card-tile card-tile-preview card-finish-${finish}`}>
+            <div className="card-tile card-tile-preview" style={previewStyle}>
               <header className="card-top">
                 <div className="card-brand-row">
                   <BankLogo label={label} />
@@ -241,24 +235,6 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                 </div>
                 <NetworkMark network={previewNetwork} />
               </footer>
-            </div>
-
-            <div className="preview-finish-picker">
-              <span className="field-label">Card Finish</span>
-              <div className="swatch-row">
-                {FINISHES.map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    className={`swatch-btn swatch-${item.value} ${
-                      finish === item.value ? "is-selected" : ""
-                    }`}
-                    onClick={() => setFinish(item.value)}
-                    aria-label={item.label}
-                    title={item.label}
-                  />
-                ))}
-              </div>
             </div>
           </aside>
 
