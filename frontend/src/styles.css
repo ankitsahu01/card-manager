@@ -58,6 +58,12 @@ textarea {
   font-family: inherit;
 }
 
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
 button {
   cursor: pointer;
 }
@@ -577,13 +583,12 @@ textarea:focus-visible,
 .card-tile::before {
   content: "";
   position: absolute;
-  top: -90px;
-  right: -90px;
+  top: -80px;
+  right: -80px;
   width: 240px;
   height: 240px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  filter: blur(28px);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 70%);
   pointer-events: none;
 }
 
@@ -600,7 +605,7 @@ textarea:focus-visible,
 }
 
 .card-finish-titanium::before {
-  background: rgba(255, 255, 255, 0.55);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 70%);
 }
 
 .card-finish-sapphire {
@@ -1302,4 +1307,12 @@ textarea:focus-visible,
   margin: 0 0 8px;
   font-size: 14px;
   color: var(--on-surface-variant);
+}
+
+.app-footer {
+  padding: 16px 24px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--on-surface-variant);
+  border-top: 1px solid var(--outline-variant);
 }

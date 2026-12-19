@@ -409,6 +409,8 @@ export default function App() {
         )}
       </main>
 
+      <footer className="app-footer">Developed by Ankit</footer>
+
       <CardModal
         open={modalOpen}
         editingCard={editingCard}
