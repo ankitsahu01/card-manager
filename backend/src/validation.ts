@@ -20,10 +20,21 @@ const cardNumberSchema = z
   .transform((v) => v.replace(/\D/g, ""))
   .refine((v) => v.length >= 12 && v.length <= 19, "Card number must be 12-19 digits");
 
+const isExpiryInPast = (mmYY: string): boolean => {
+  const [mmStr, yyStr] = mmYY.split("/");
+  const mm = Number(mmStr);
+  const yyyy = 2000 + Number(yyStr);
+  const now = new Date();
+  const curYear = now.getUTCFullYear();
+  const curMonth = now.getUTCMonth() + 1;
+  return yyyy < curYear || (yyyy === curYear && mm < curMonth);
+};
+
 const expirySchema = z
   .string()
   .trim()
-  .regex(/^(0[1-9]|1[0-2])\/\d{2}$/, "Expiry must be MM/YY");
+  .regex(/^(0[1-9]|1[0-2])\/\d{2}$/, "Expiry must be MM/YY")
+  .refine((v) => !isExpiryInPast(v), "Expiry date cannot be in the past");
 
 const cvvSchema = z
   .string()
