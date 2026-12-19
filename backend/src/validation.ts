@@ -2,11 +2,10 @@ import { z } from "zod";
 
 export const CARD_TYPES = ["Credit", "Debit"] as const;
 export const CARD_FINISHES = ["obsidian", "titanium", "sapphire", "emerald"] as const;
-export const CARD_NETWORKS = ["Visa", "Mastercard", "Amex", "RuPay", "Other"] as const;
 
 export type CardType = (typeof CARD_TYPES)[number];
 export type CardFinish = (typeof CARD_FINISHES)[number];
-export type CardNetwork = (typeof CARD_NETWORKS)[number];
+export type CardNetwork = string;
 
 export const googleAuthSchema = z
   .object({
@@ -31,6 +30,13 @@ const cvvSchema = z
   .trim()
   .regex(/^\d{3,4}$/, "CVV must be 3 or 4 digits");
 
+const networkSchema = z
+  .string()
+  .trim()
+  .max(40, "Network must be 40 characters or fewer")
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : undefined));
+
 export const createCardSchema = z
   .object({
     cardType: z.enum(CARD_TYPES),
@@ -39,7 +45,7 @@ export const createCardSchema = z
     cardNumber: cardNumberSchema,
     expiry: expirySchema,
     cvv: cvvSchema,
-    network: z.enum(CARD_NETWORKS).optional(),
+    network: networkSchema,
     finish: z.enum(CARD_FINISHES),
     notes: z.string().trim().max(300).optional().default(""),
   })
@@ -72,7 +78,7 @@ export const updateCardSchema = z
         (v) => v === undefined || /^\d{3,4}$/.test(v),
         "CVV must be 3 or 4 digits"
       ),
-    network: z.enum(CARD_NETWORKS).optional(),
+    network: networkSchema,
     finish: z.enum(CARD_FINISHES),
     notes: z.string().trim().max(300).optional().default(""),
   })
