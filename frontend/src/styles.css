@@ -604,6 +604,27 @@ textarea:focus-visible,
   background: radial-gradient(circle, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 70%);
 }
 
+.card-expired-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5vw, 50px);
+  font-weight: 700;
+  letter-spacing: 6px;
+  color: rgba(255, 255, 255, 0.2);
+  transform: rotate(-18deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+.card-finish-titanium .card-expired-watermark {
+  color: rgba(186, 26, 26, 0.2);
+}
+
 .card-finish-sapphire {
   background: linear-gradient(135deg, var(--card-sapphire), var(--card-sapphire-accent));
   color: #fff;
@@ -1067,26 +1088,6 @@ textarea:focus-visible,
   align-items: center;
   gap: 18px;
   padding: 2px 0;
-}
-
-.field-inline-split {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.btn-compact {
-  padding: 6px 12px;
-  font-size: 13px;
-}
-
-.scan-note {
-  margin: 0;
-  font-size: 12px;
-  color: var(--primary);
-  background: var(--surface-low);
-  padding: 6px 10px;
-  border-radius: var(--radius-md);
 }
 
 .radio-row {

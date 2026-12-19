@@ -55,8 +55,19 @@ export const daysUntilDay = (day: number): number => {
   return Math.round((nextDate.getTime() - todayDate.getTime()) / 86_400_000);
 };
 
-const getUpcomingBadge = (card: Card): { text: string; urgent: boolean } | null => {
-  if (card.cardType !== "Credit") return null;
+const isCardExpired = (mmYY: string): boolean => {
+  if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(mmYY)) return false;
+  const [mmStr, yyStr] = mmYY.split("/");
+  const mm = Number(mmStr);
+  const yyyy = 2000 + Number(yyStr);
+  const now = new Date();
+  const curYear = now.getFullYear();
+  const curMonth = now.getMonth() + 1;
+  return yyyy < curYear || (yyyy === curYear && mm < curMonth);
+};
+
+const getUpcomingBadge = (card: Card, expired: boolean): { text: string; urgent: boolean } | null => {
+  if (expired || card.cardType !== "Credit") return null;
   if (card.dueDay) {
     const d = daysUntilDay(card.dueDay);
     if (d === 0) return { text: "Due today", urgent: true };
@@ -108,10 +119,16 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
     }
   };
 
-  const badge = getUpcomingBadge(card);
+  const expired = isCardExpired(card.expiry);
+  const badge = getUpcomingBadge(card, expired);
 
   return (
     <article className={`card-tile card-finish-${card.finish}`}>
+      {expired && (
+        <span className="card-expired-watermark" aria-hidden="true">
+          EXPIRED
+        </span>
+      )}
       <header className="card-top">
         <div className="card-brand-row">
           <BankLogo label={card.label} />
