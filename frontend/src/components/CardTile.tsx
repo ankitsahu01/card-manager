@@ -28,6 +28,16 @@ const formatCardNumber = (digits: string, revealed: boolean, last4: string) => {
 
 const AUTO_HIDE_MS = 20_000;
 
+const formatOrdinal = (day: number): string => {
+  const mod100 = day % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${day}th`;
+  const mod10 = day % 10;
+  if (mod10 === 1) return `${day}st`;
+  if (mod10 === 2) return `${day}nd`;
+  if (mod10 === 3) return `${day}rd`;
+  return `${day}th`;
+};
+
 export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
   const [revealed, setRevealed] = useState(false);
   const [copiedField, setCopiedField] = useState<"number" | "cvv" | null>(null);
@@ -152,11 +162,17 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
         <NetworkMark network={card.network} />
       </footer>
 
-      {card.notes && (
-        <div className="card-notes-bar" title={card.notes}>
-          {card.notes}
+      {(card.cardType === "Credit" && (card.billDay || card.dueDay)) || card.notes ? (
+        <div className="card-notes-bar" title={card.notes || undefined}>
+          {[
+            card.cardType === "Credit" && card.billDay ? `Bill ${formatOrdinal(card.billDay)}` : null,
+            card.cardType === "Credit" && card.dueDay ? `Due ${formatOrdinal(card.dueDay)}` : null,
+            card.notes || null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </div>
-      )}
+      ) : null}
     </article>
   );
 }

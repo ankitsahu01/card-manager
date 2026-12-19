@@ -46,6 +46,8 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
   const [network, setNetwork] = useState("");
   const [finish, setFinish] = useState<CardFinish>("obsidian");
   const [notes, setNotes] = useState("");
+  const [billDay, setBillDay] = useState("");
+  const [dueDay, setDueDay] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -63,6 +65,8 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
       setNetwork(editingCard.network);
       setFinish(editingCard.finish);
       setNotes(editingCard.notes || "");
+      setBillDay(editingCard.billDay ? String(editingCard.billDay) : "");
+      setDueDay(editingCard.dueDay ? String(editingCard.dueDay) : "");
     } else {
       setCardType("Credit");
       setLabel("");
@@ -73,6 +77,8 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
       setNetwork("");
       setFinish("obsidian");
       setNotes("");
+      setBillDay("");
+      setDueDay("");
     }
   }, [open, editingCard]);
 
@@ -100,6 +106,20 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
     setError(null);
     setSaving(true);
     try {
+      const parseDay = (raw: string): number | null => {
+        const trimmed = raw.trim();
+        if (!trimmed) return null;
+        const n = Number(trimmed);
+        return Number.isInteger(n) && n >= 1 && n <= 31 ? n : NaN;
+      };
+      const parsedBill = cardType === "Credit" ? parseDay(billDay) : null;
+      const parsedDue = cardType === "Credit" ? parseDay(dueDay) : null;
+      if (Number.isNaN(parsedBill) || Number.isNaN(parsedDue)) {
+        setError("Bill & due days must be between 1 and 31");
+        setSaving(false);
+        return;
+      }
+
       const payload: CardPayload = {
         cardType,
         label: label.trim(),
@@ -108,6 +128,8 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
         network: network.trim() || undefined,
         finish,
         notes: notes.trim(),
+        billDay: parsedBill,
+        dueDay: parsedDue,
       };
       if (digits) {
         payload.cardNumber = digits;
@@ -344,6 +366,41 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                 />
               </label>
             </div>
+
+            {cardType === "Credit" && (
+              <div className="field-row-2">
+                <label className="field">
+                  <span className="field-label">
+                    Bill generates on <span className="field-hint">(optional)</span>
+                  </span>
+                  <input
+                    className="input input-mono"
+                    type="number"
+                    min={1}
+                    max={31}
+                    inputMode="numeric"
+                    placeholder="e.g., 18"
+                    value={billDay}
+                    onChange={(e) => setBillDay(e.target.value.replace(/\D/g, "").slice(0, 2))}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-label">
+                    Due day <span className="field-hint">(optional)</span>
+                  </span>
+                  <input
+                    className="input input-mono"
+                    type="number"
+                    min={1}
+                    max={31}
+                    inputMode="numeric"
+                    placeholder="e.g., 5"
+                    value={dueDay}
+                    onChange={(e) => setDueDay(e.target.value.replace(/\D/g, "").slice(0, 2))}
+                  />
+                </label>
+              </div>
+            )}
 
             {error && (
               <p className="form-error" role="alert">

@@ -5,7 +5,15 @@ import { AuthUser, Card, CardPayload, CardType } from "./types";
 import { LoginView } from "./components/LoginView";
 import { CardTile } from "./components/CardTile";
 import { CardModal } from "./components/CardModal";
-import { CheckIcon, LogoutIcon, PlusIcon, WalletIcon } from "./components/Icons";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  LogoutIcon,
+  PlusIcon,
+  SearchIcon,
+  WalletIcon,
+} from "./components/Icons";
 
 type FilterValue = "all" | CardType;
 
@@ -19,11 +27,15 @@ export default function App() {
   const [loadingCards, setLoadingCards] = useState(false);
   const [cardsError, setCardsError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterValue>("all");
+  const [search, setSearch] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCard, setEditingCard] = useState<Card | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Card | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [avatarImgError, setAvatarImgError] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -39,6 +51,28 @@ export default function App() {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    setAvatarImgError(false);
+  }, [user?.picture]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
   const loadCards = useCallback(async () => {
     setLoadingCards(true);
@@ -103,11 +137,13 @@ export default function App() {
     }
     googleLogout();
     setLogoutOpen(false);
+    setMenuOpen(false);
     setModalOpen(false);
     setEditingCard(null);
     setDeleteTarget(null);
     setCards([]);
     setFilter("all");
+    setSearch("");
     setUser(null);
   };
 
@@ -142,9 +178,18 @@ export default function App() {
   };
 
   const visibleCards = useMemo(() => {
-    if (filter === "all") return cards;
-    return cards.filter((c) => c.cardType === filter);
-  }, [cards, filter]);
+    const query = search.trim().toLowerCase();
+    return cards.filter((c) => {
+      if (filter !== "all" && c.cardType !== filter) return false;
+      if (!query) return true;
+      return (
+        c.cardholderName.toLowerCase().includes(query) ||
+        c.label.toLowerCase().includes(query) ||
+        c.network.toLowerCase().includes(query) ||
+        c.notes.toLowerCase().includes(query)
+      );
+    });
+  }, [cards, filter, search]);
 
   if (checkingAuth) {
     return <main className="center-state">Loading CC Manage…</main>;
@@ -171,16 +216,53 @@ export default function App() {
             <span className="brand-name">CC Manage</span>
           </a>
 
-          <div className="header-actions">
-            <span className="user-chip">{user.email}</span>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setLogoutOpen(true)}
-            >
-              <LogoutIcon size={16} />
-              <span>Log Out</span>
-            </button>
+          <div className="header-actions" ref={menuRef}>
+            <div className="user-menu">
+              <button
+                type="button"
+                className="avatar-trigger"
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                aria-label="Account menu"
+                onClick={() => setMenuOpen((prev) => !prev)}
+              >
+                <span className="avatar-circle">
+                  {user.picture && !avatarImgError ? (
+                    <img
+                      src={user.picture}
+                      alt={user.name || user.email}
+                      referrerPolicy="no-referrer"
+                      onError={() => setAvatarImgError(true)}
+                    />
+                  ) : (
+                    (user.name || user.email).trim().charAt(0).toUpperCase()
+                  )}
+                </span>
+                <ChevronDownIcon size={15} />
+              </button>
+
+              {menuOpen && (
+                <div className="user-dropdown" role="menu">
+                  <div className="user-dropdown-info">
+                    <p className="user-dropdown-name">{user.name}</p>
+                    <p className="user-dropdown-email">{user.email}</p>
+                  </div>
+                  <div className="user-dropdown-divider" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="user-dropdown-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setLogoutOpen(true);
+                    }}
+                  >
+                    <LogoutIcon size={15} />
+                    <span>Log Out</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -207,25 +289,51 @@ export default function App() {
         </section>
 
         <section className="filter-row">
-          <div role="tablist" aria-label="Filter cards by type" className="segmented">
-            {(
-              [
-                { value: "all", label: "All Cards" },
-                { value: "Credit", label: "Credit" },
-                { value: "Debit", label: "Debit" },
-              ] as { value: FilterValue; label: string }[]
-            ).map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                role="tab"
-                aria-selected={filter === tab.value}
-                className={`segmented-tab ${filter === tab.value ? "is-active" : ""}`}
-                onClick={() => setFilter(tab.value)}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="filter-controls">
+            <div role="tablist" aria-label="Filter cards by type" className="segmented">
+              {(
+                [
+                  { value: "all", label: "All Cards" },
+                  { value: "Credit", label: "Credit" },
+                  { value: "Debit", label: "Debit" },
+                ] as { value: FilterValue; label: string }[]
+              ).map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === tab.value}
+                  className={`segmented-tab ${filter === tab.value ? "is-active" : ""}`}
+                  onClick={() => setFilter(tab.value)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="search-box">
+              <span className="search-icon">
+                <SearchIcon size={15} />
+              </span>
+              <input
+                type="text"
+                className="search-input"
+                aria-label="Search cards"
+                placeholder="Search label, name, network, notes..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  aria-label="Clear search"
+                  onClick={() => setSearch("")}
+                >
+                  <CloseIcon size={13} />
+                </button>
+              )}
+            </div>
           </div>
 
           <p className="card-count">
@@ -241,43 +349,64 @@ export default function App() {
           </div>
         )}
 
-        <section className="cards-grid">
-          {visibleCards.map((card) => (
-            <CardTile
-              key={card.id}
-              card={card}
-              onEdit={(c) => {
-                setEditingCard(c);
-                setModalOpen(true);
-              }}
-              onDelete={(c) => setDeleteTarget(c)}
-              onToast={showToast}
-            />
-          ))}
+        {loadingCards ? (
+          <section className="cards-grid" aria-busy="true" aria-label="Loading cards">
+            <div className="card-skeleton" />
+            <div className="card-skeleton" />
+          </section>
+        ) : visibleCards.length === 0 && search.trim() ? (
+          <section className="empty-search" role="status">
+            <h2 className="empty-search-title">Not Found</h2>
+            <p className="empty-search-desc">
+              No cards match &ldquo;{search.trim()}&rdquo;.
+            </p>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setSearch("")}
+            >
+              Clear search
+            </button>
+          </section>
+        ) : (
+          <section className="cards-grid">
+            {visibleCards.map((card) => (
+              <CardTile
+                key={card.id}
+                card={card}
+                onEdit={(c) => {
+                  setEditingCard(c);
+                  setModalOpen(true);
+                }}
+                onDelete={(c) => setDeleteTarget(c)}
+                onToast={showToast}
+              />
+            ))}
 
-          <div
-            role="button"
-            tabIndex={0}
-            className="add-card-slot"
-            onClick={() => {
-              setEditingCard(null);
-              setModalOpen(true);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
+            <div
+              role="button"
+              tabIndex={0}
+              className="add-card-slot"
+              onClick={() => {
                 setEditingCard(null);
                 setModalOpen(true);
-              }
-            }}
-          >
-            <span className="add-slot-circle">
-              <PlusIcon size={24} />
-            </span>
-            <h2 className="add-slot-title">Add New Card</h2>
-            <p className="add-slot-desc">Store a Credit or Debit card</p>
-          </div>
-        </section>
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setEditingCard(null);
+                  setModalOpen(true);
+                }
+              }}
+            >
+              <span className="add-slot-circle">
+                <PlusIcon size={24} />
+              </span>
+              <h2 className="add-slot-title">Add New Card</h2>
+              <p className="add-slot-desc">Store a Credit or Debit card</p>
+            </div>
+          </section>
+        )}
       </main>
 
       <CardModal

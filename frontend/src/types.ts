@@ -20,6 +20,8 @@ export interface Card {
   expiry: string;
   cvv: string;
   notes: string;
+  billDay: number | null;
+  dueDay: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -34,4 +36,6 @@ export interface CardPayload {
   network?: CardNetwork;
   finish: CardFinish;
   notes?: string;
+  billDay?: number | null;
+  dueDay?: number | null;
 }
