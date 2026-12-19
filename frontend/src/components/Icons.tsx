@@ -109,6 +109,15 @@ export function SearchIcon({ size = 16 }: { size?: number }) {
   );
 }
 
+export function ArrowDownIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <polyline points="19 12 12 19 5 12" />
+    </svg>
+  );
+}
+
 export function NetworkMark({ network }: { network: string }) {
   if (network === "Mastercard") {
     return (

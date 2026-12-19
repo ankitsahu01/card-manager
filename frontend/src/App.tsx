@@ -6,6 +6,7 @@ import { LoginView } from "./components/LoginView";
 import { CardTile, daysUntilDay } from "./components/CardTile";
 import { CardModal } from "./components/CardModal";
 import {
+  ArrowDownIcon,
   CheckIcon,
   ChevronDownIcon,
   CloseIcon,
@@ -217,8 +218,12 @@ export default function App() {
     );
   }
 
+  const isStandalonePwa = () =>
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (modalOpen || deleteTarget || logoutOpen || loadingCards) return;
+    if (!isStandalonePwa() || modalOpen || deleteTarget || logoutOpen || loadingCards) return;
     if (window.scrollY <= 0 && e.touches.length === 1) {
       pullStartYRef.current = e.touches[0].clientY;
     } else {
@@ -323,6 +328,9 @@ export default function App() {
       <main className="main-content" id="top">
         {pullDistance > 0 && (
           <div className="pull-indicator" style={{ height: `${Math.round(pullDistance)}px` }}>
+            <span className={`pull-arrow ${pullDistance >= 52 ? "is-ready" : ""}`}>
+              <ArrowDownIcon />
+            </span>
             <span>{pullDistance >= 52 ? "Release to refresh" : "Pull to refresh"}</span>
           </div>
         )}

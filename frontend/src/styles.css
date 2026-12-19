@@ -1368,8 +1368,18 @@ textarea:focus-visible,
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   overflow: hidden;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--primary);
+}
+
+.pull-arrow {
+  display: inline-flex;
+  transition: transform 150ms ease-out;
+}
+
+.pull-arrow.is-ready {
+  transform: rotate(180deg);
 }
