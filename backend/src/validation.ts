@@ -115,6 +115,37 @@ export const updateCardSchema = z
   })
   .strict();
 
+export const mpinSchema = z
+  .object({
+    mpin: z.string().regex(/^\d{4}$/, "MPIN must be 4 digits"),
+  })
+  .strict();
+
+export const setMpinSchema = z
+  .object({
+    currentMpin: z.string().regex(/^\d{4}$/, "Current MPIN must be 4 digits").optional(),
+    mpin: z.string().regex(/^\d{4}$/, "MPIN must be 4 digits"),
+  })
+  .strict();
+
+export const passkeyRegisterSchema = z
+  .object({
+    credentialId: z.string().min(1).max(512),
+    publicKeySpki: z.string().min(1).max(2048),
+    alg: z.number().int().refine((a) => a === -7 || a === -257, "Unsupported key algorithm"),
+  })
+  .strict();
+
+export const passkeyVerifySchema = z
+  .object({
+    credentialId: z.string().min(1).max(512),
+    authenticatorData: z.string().min(1).max(1024),
+    clientDataJSON: z.string().min(1).max(2048),
+    signature: z.string().min(1).max(1024),
+    challengeToken: z.string().min(1).max(2048),
+  })
+  .strict();
+
 export const detectNetwork = (digits: string): CardNetwork => {
   if (/^4/.test(digits)) return "Visa";
   if (/^(5[1-5]|2[2-7])/.test(digits)) return "Mastercard";

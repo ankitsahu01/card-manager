@@ -1,11 +1,14 @@
+import crypto from "node:crypto";
 import { Request, Response, NextFunction } from "express";
 import { OAuth2Client } from "google-auth-library";
 import jwt from "jsonwebtoken";
 import { getConfig } from "./config";
 
 export const SESSION_COOKIE_NAME = "vc_session";
+export const UNLOCK_COOKIE_NAME = "vc_unlock";
 const SESSION_TTL_SECONDS = 72 * 60 * 60; // 72h inactivity timeout
 const MAX_SESSION_SECONDS = 15 * 24 * 60 * 60; // 15d absolute max lifetime
+const UNLOCK_TTL_SECONDS = 15 * 60; // 15m server-side cap (client enforces 2m idle lock)
 
 export interface AuthUser {
   sub: string;
@@ -135,5 +138,82 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction): vo
     next();
   } catch {
     res.status(401).json({ error: "Unauthorized" });
+  }
+};
+
+export const signUnlockToken = (sub: string): string => {
+  const { jwtSecret } = getConfig();
+  return jwt.sign({ sub, purpose: "unlock" }, jwtSecret, {
+    algorithm: "HS256",
+    expiresIn: UNLOCK_TTL_SECONDS,
+  });
+};
+
+export const setUnlockCookie = (res: Response, sub: string): void => {
+  res.cookie(UNLOCK_COOKIE_NAME, signUnlockToken(sub), {
+    ...getCookieOptions(),
+    maxAge: UNLOCK_TTL_SECONDS * 1000,
+  });
+};
+
+export const clearUnlockCookie = (res: Response): void => {
+  res.clearCookie(UNLOCK_COOKIE_NAME, getCookieOptions());
+};
+
+export const hasValidUnlockCookie = (req: Request, sub: string): boolean => {
+  const token = req.cookies?.[UNLOCK_COOKIE_NAME];
+  if (typeof token !== "string" || !token) return false;
+  try {
+    const { jwtSecret } = getConfig();
+    const decoded = jwt.verify(token, jwtSecret, { algorithms: ["HS256"] });
+    return (
+      typeof decoded === "object" &&
+      decoded !== null &&
+      decoded.sub === sub &&
+      decoded.purpose === "unlock"
+    );
+  } catch {
+    return false;
+  }
+};
+
+export const hashMpin = (mpin: string): string => {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(mpin, salt, 32).toString("hex");
+  return `${salt}:${derived}`;
+};
+
+export const verifyMpinHash = (mpin: string, stored: string): boolean => {
+  const [salt, hex] = stored.split(":");
+  if (!salt || !hex) return false;
+  const expected = Buffer.from(hex, "hex");
+  const actual = crypto.scryptSync(mpin, salt, expected.length);
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+};
+
+export const signPasskeyChallenge = (sub: string, challengeB64Url: string): string => {
+  const { jwtSecret } = getConfig();
+  return jwt.sign({ sub, challenge: challengeB64Url, purpose: "passkey" }, jwtSecret, {
+    algorithm: "HS256",
+    expiresIn: 120,
+  });
+};
+
+export const verifyPasskeyChallenge = (token: string, sub: string): string | null => {
+  try {
+    const { jwtSecret } = getConfig();
+    const decoded = jwt.verify(token, jwtSecret, { algorithms: ["HS256"] });
+    if (
+      typeof decoded === "object" &&
+      decoded !== null &&
+      decoded.sub === sub &&
+      decoded.purpose === "passkey" &&
+      typeof decoded.challenge === "string"
+    ) {
+      return decoded.challenge;
+    }
+    return null;
+  } catch {
+    return null;
   }
 };
