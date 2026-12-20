@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { googleLogout } from "@react-oauth/google";
 import { api, ApiError } from "./api";
-import { AuthUser, Card, CardPayload, CardType } from "./types";
+import { AuthUser, Card, CardPayload, CardType, LockStatus } from "./types";
 import { LoginView } from "./components/LoginView";
+import { LockScreen } from "./components/LockScreen";
+import { AppLockModal } from "./components/AppLockModal";
 import { CardTile, daysUntilDay, getNextDueDateKey } from "./components/CardTile";
 import { CardModal } from "./components/CardModal";
 import {
@@ -12,12 +14,16 @@ import {
   CloseIcon,
   DownloadIcon,
   FlowerSpinner,
+  LockIcon,
   LogoutIcon,
   PlusIcon,
   SearchIcon,
   ShareIcon,
   WalletIcon,
 } from "./components/Icons";
+
+const LOCK_TIMEOUT_MS = 2 * 60 * 1000;
+const DEFAULT_LOCK_STATUS: LockStatus = { hasMpin: false, hasPasskey: false, unlocked: true };
 
 type FilterValue = "all" | CardType;
 
@@ -63,6 +69,9 @@ export default function App() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [iosInstallOpen, setIosInstallOpen] = useState(false);
   const [privacyBlur, setPrivacyBlur] = useState(false);
+  const [lockStatus, setLockStatus] = useState<LockStatus>(DEFAULT_LOCK_STATUS);
+  const [appLockOpen, setAppLockOpen] = useState(false);
+  const lastActiveAtRef = useRef<number>(Date.now());
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -135,6 +144,18 @@ export default function App() {
     };
   }, [menuOpen]);
 
+  const lockNow = useCallback(() => {
+    sessionStorage.removeItem("cc_unlocked");
+    setCards([]);
+    setModalOpen(false);
+    setDeleteTarget(null);
+    setLogoutOpen(false);
+    setAppLockOpen(false);
+    setMenuOpen(false);
+    setLockStatus((prev) => (prev.hasMpin ? { ...prev, unlocked: false } : prev));
+    void api.lockApp().catch(() => {});
+  }, []);
+
   const loadCards = useCallback(async () => {
     setLoadingCards(true);
     setCardsError(null);
@@ -145,19 +166,27 @@ export default function App() {
       if (err instanceof ApiError && err.status === 401) {
         setUser(null);
         setCards([]);
+      } else if (err instanceof ApiError && err.status === 423) {
+        lockNow();
       } else {
         setCardsError(err instanceof Error ? err.message : "Failed to load cards");
       }
     } finally {
       setLoadingCards(false);
     }
-  }, []);
+  }, [lockNow]);
 
   useEffect(() => {
     api
       .me()
-      .then(({ user: currentUser }) => {
+      .then(({ user: currentUser, lock }) => {
         setUser(currentUser);
+        if (lock.hasMpin && sessionStorage.getItem("cc_unlocked") !== "1") {
+          setLockStatus({ ...lock, unlocked: false });
+          void api.lockApp().catch(() => {});
+        } else {
+          setLockStatus(lock);
+        }
       })
       .catch(() => {
         setUser(null);
@@ -168,10 +197,43 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (user) {
+    if (user && (!lockStatus.hasMpin || lockStatus.unlocked)) {
       void loadCards();
     }
-  }, [user, loadCards]);
+  }, [user, lockStatus.hasMpin, lockStatus.unlocked, loadCards]);
+
+  useEffect(() => {
+    if (!user || !lockStatus.hasMpin || !lockStatus.unlocked) return;
+    lastActiveAtRef.current = Date.now();
+
+    const bumpActivity = () => {
+      lastActiveAtRef.current = Date.now();
+    };
+    const checkIdleLock = () => {
+      if (Date.now() - lastActiveAtRef.current >= LOCK_TIMEOUT_MS) {
+        lockNow();
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        checkIdleLock();
+      }
+    };
+
+    const interval = window.setInterval(checkIdleLock, 15_000);
+    window.addEventListener("pointerdown", bumpActivity, { passive: true });
+    window.addEventListener("keydown", bumpActivity);
+    window.addEventListener("touchstart", bumpActivity, { passive: true });
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("pointerdown", bumpActivity);
+      window.removeEventListener("keydown", bumpActivity);
+      window.removeEventListener("touchstart", bumpActivity);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [user, lockStatus.hasMpin, lockStatus.unlocked, lockNow]);
 
   useEffect(() => {
     if (!user) return;
@@ -197,8 +259,10 @@ export default function App() {
     setAuthBusy(true);
     setAuthError(null);
     try {
-      const { user: signedInUser } = await api.loginWithGoogle(credential);
+      const { user: signedInUser, lock } = await api.loginWithGoogle(credential);
+      sessionStorage.setItem("cc_unlocked", "1");
       setUser(signedInUser);
+      setLockStatus(lock);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Sign-in failed");
     } finally {
@@ -213,6 +277,9 @@ export default function App() {
       // Clear local session state even if network call fails
     }
     googleLogout();
+    sessionStorage.removeItem("cc_unlocked");
+    setLockStatus(DEFAULT_LOCK_STATUS);
+    setAppLockOpen(false);
     setLogoutOpen(false);
     setMenuOpen(false);
     setModalOpen(false);
@@ -318,6 +385,33 @@ export default function App() {
         onCredential={handleGoogleCredential}
         error={authError}
         busy={authBusy}
+      />
+    );
+  }
+
+  if (lockStatus.hasMpin && !lockStatus.unlocked) {
+    return (
+      <LockScreen
+        user={user}
+        hasPasskey={lockStatus.hasPasskey}
+        onUnlocked={() => {
+          sessionStorage.setItem("cc_unlocked", "1");
+          lastActiveAtRef.current = Date.now();
+          setLockStatus((prev) => ({ ...prev, unlocked: true }));
+        }}
+        onResetLock={(lock) => {
+          sessionStorage.setItem("cc_unlocked", "1");
+          lastActiveAtRef.current = Date.now();
+          setLockStatus(lock);
+          setAppLockOpen(true);
+          showToast("MPIN reset. Set a new MPIN.");
+        }}
+        onSessionExpired={(message) => {
+          sessionStorage.removeItem("cc_unlocked");
+          setUser(null);
+          setCards([]);
+          setAuthError(message);
+        }}
       />
     );
   }
@@ -435,6 +529,18 @@ export default function App() {
                     <p className="user-dropdown-email">{user.email}</p>
                   </div>
                   <div className="user-dropdown-divider" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="user-dropdown-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setAppLockOpen(true);
+                    }}
+                  >
+                    <LockIcon size={15} />
+                    <span>App Lock</span>
+                  </button>
                   <button
                     type="button"
                     role="menuitem"
@@ -627,6 +733,16 @@ export default function App() {
         editingCard={editingCard}
         onClose={() => setModalOpen(false)}
         onSave={handleSaveCard}
+      />
+
+      <AppLockModal
+        open={appLockOpen}
+        user={user}
+        lockStatus={lockStatus}
+        onClose={() => setAppLockOpen(false)}
+        onLockUpdated={setLockStatus}
+        onLockNow={lockNow}
+        onToast={showToast}
       />
 
       {deleteTarget && (

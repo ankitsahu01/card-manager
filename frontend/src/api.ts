@@ -1,4 +1,4 @@
-import { AuthUser, Card, CardPayload } from "./types";
+import { AuthUser, Card, CardPayload, LockStatus } from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -39,13 +39,57 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  me: () => request<{ user: AuthUser }>("/api/auth/me"),
+  me: () => request<{ user: AuthUser; lock: LockStatus }>("/api/auth/me"),
   loginWithGoogle: (credential: string) =>
-    request<{ user: AuthUser }>("/api/auth/google", {
+    request<{ user: AuthUser; lock: LockStatus }>("/api/auth/google", {
       method: "POST",
       body: JSON.stringify({ credential }),
     }),
   logout: () => request<void>("/api/auth/logout", { method: "POST" }),
+  lockApp: () => request<void>("/api/lock/lock", { method: "POST" }),
+  setMpin: (mpin: string, currentMpin?: string) =>
+    request<{ lock: LockStatus }>("/api/lock/mpin", {
+      method: "POST",
+      body: JSON.stringify(currentMpin ? { mpin, currentMpin } : { mpin }),
+    }),
+  verifyMpin: (mpin: string) =>
+    request<{ unlocked: boolean }>("/api/lock/mpin/verify", {
+      method: "POST",
+      body: JSON.stringify({ mpin }),
+    }),
+  disableLock: (mpin: string) =>
+    request<{ lock: LockStatus }>("/api/lock/disable", {
+      method: "POST",
+      body: JSON.stringify({ mpin }),
+    }),
+  resetLockWithGoogle: (credential: string) =>
+    request<{ lock: LockStatus }>("/api/lock/reset", {
+      method: "POST",
+      body: JSON.stringify({ credential }),
+    }),
+  passkeyChallenge: () =>
+    request<{ challenge: string; challengeToken: string; allowCredentials: string[] }>(
+      "/api/lock/passkey/challenge",
+      { method: "POST" }
+    ),
+  registerPasskey: (payload: { credentialId: string; publicKeySpki: string; alg: number }) =>
+    request<{ lock: LockStatus }>("/api/lock/passkey/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  removePasskey: () =>
+    request<{ lock: LockStatus }>("/api/lock/passkey", { method: "DELETE" }),
+  verifyPasskey: (payload: {
+    credentialId: string;
+    authenticatorData: string;
+    clientDataJSON: string;
+    signature: string;
+    challengeToken: string;
+  }) =>
+    request<{ unlocked: boolean }>("/api/lock/passkey/verify", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   listCards: () => request<{ cards: Card[] }>("/api/cards"),
   createCard: (payload: CardPayload) =>
     request<{ card: Card }>("/api/cards", {

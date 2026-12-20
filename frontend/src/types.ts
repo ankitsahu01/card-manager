@@ -8,6 +8,12 @@ export interface AuthUser {
   picture?: string;
 }
 
+export interface LockStatus {
+  hasMpin: boolean;
+  hasPasskey: boolean;
+  unlocked: boolean;
+}
+
 export interface Card {
   id: string;
   cardType: CardType;

@@ -1427,6 +1427,136 @@ textarea:focus-visible,
   transition: filter 100ms ease-out;
 }
 
+.lock-card {
+  gap: 18px;
+}
+
+.lock-pin-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.lock-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}
+
+.mpin-dots {
+  display: flex;
+  gap: 12px;
+  margin: 2px 0;
+}
+
+.mpin-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--outline);
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 140ms ease-out;
+}
+
+.mpin-dot.is-filled {
+  background: var(--primary);
+  border-color: var(--primary);
+  transform: scale(1.1);
+}
+
+.mpin-input {
+  width: 148px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  letter-spacing: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-low);
+  color: var(--on-surface);
+}
+
+.mpin-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.lock-busy {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.lock-bio-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.lock-forgot-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.lock-forgot-btn {
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.lock-forgot-btn:hover {
+  text-decoration: underline;
+}
+
+.lock-google-reset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.lock-reset-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--on-surface-variant);
+}
+
+.lock-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.lock-bio-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+  border: 1px solid var(--outline-variant);
+}
+
+.lock-bio-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.lock-bio-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
 .app-footer {
   padding: 16px 24px;
   text-align: center;
