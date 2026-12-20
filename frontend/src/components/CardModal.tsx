@@ -53,6 +53,25 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
   const [dueDay, setDueDay] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [rendered, setRendered] = useState(open);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setVisible(true));
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+      };
+    }
+    setVisible(false);
+    const timer = window.setTimeout(() => setRendered(false), 220);
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -92,7 +111,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   const digits = cardNumber.replace(/\D/g, "");
   const previewNumber = cardNumber
@@ -173,9 +192,10 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
 
   return (
     <div
-      className="modal-backdrop"
+      className={`modal-backdrop modal-animated ${visible ? "is-open" : ""}`}
       role="dialog"
       aria-modal="true"
+      aria-hidden={!visible}
       aria-labelledby="card-modal-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();

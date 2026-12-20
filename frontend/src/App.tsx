@@ -57,6 +57,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [pullDistance, setPullDistance] = useState(0);
+  const [pulling, setPulling] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const pullStartYRef = useRef<number | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -301,8 +302,10 @@ export default function App() {
     if (!isStandalonePwa() || modalOpen || deleteTarget || logoutOpen || iosInstallOpen || loadingCards || refreshing) return;
     if (window.scrollY <= 0 && e.touches.length === 1) {
       pullStartYRef.current = e.touches[0].clientY;
+      setPulling(true);
     } else {
       pullStartYRef.current = null;
+      setPulling(false);
     }
   };
 
@@ -310,12 +313,13 @@ export default function App() {
     if (pullStartYRef.current === null || e.touches.length !== 1) return;
     if (window.scrollY > 0) {
       pullStartYRef.current = null;
+      setPulling(false);
       setPullDistance(0);
       return;
     }
     const dy = e.touches[0].clientY - pullStartYRef.current;
     if (dy > 8) {
-      setPullDistance(Math.min(110, (dy - 8) * 0.55));
+      setPullDistance(115 * (1 - Math.exp(-(dy - 8) / 140)));
     } else {
       setPullDistance(0);
     }
@@ -324,6 +328,7 @@ export default function App() {
   const handleTouchEnd = () => {
     if (pullStartYRef.current === null) return;
     pullStartYRef.current = null;
+    setPulling(false);
     if (pullDistance >= 72 && !loadingCards && !refreshing) {
       setPullDistance(0);
       setRefreshing(true);
@@ -426,10 +431,14 @@ export default function App() {
       </header>
 
       <main className="main-content" id="top">
-        {(pullDistance > 0 || refreshing) && (
+        {isStandalonePwa() && (
           <div
-            className="pull-indicator"
-            style={{ height: refreshing ? "56px" : `${Math.round(pullDistance)}px` }}
+            className={`pull-indicator ${pulling ? "is-pulling" : ""}`}
+            style={{
+              height: refreshing ? "56px" : `${Math.round(pullDistance)}px`,
+              opacity: refreshing ? 1 : Math.min(1, pullDistance / 40),
+            }}
+            aria-hidden={!refreshing && pullDistance === 0}
           >
             {refreshing ? (
               <FlowerSpinner />
