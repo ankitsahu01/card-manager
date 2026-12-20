@@ -111,7 +111,19 @@ export function CardTile({ card, onEdit, onDelete, onTogglePaid, onToast }: Card
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const maskOnLeave = () => {
+      if (document.hidden || !document.hasFocus()) {
+        if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
+        setRevealed(false);
+      }
+    };
+    window.addEventListener("blur", maskOnLeave);
+    window.addEventListener("pagehide", maskOnLeave);
+    document.addEventListener("visibilitychange", maskOnLeave);
     return () => {
+      window.removeEventListener("blur", maskOnLeave);
+      window.removeEventListener("pagehide", maskOnLeave);
+      document.removeEventListener("visibilitychange", maskOnLeave);
       if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
     };

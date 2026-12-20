@@ -1419,6 +1419,14 @@ textarea:focus-visible,
   color: var(--on-surface-variant);
 }
 
+.app-shell.is-privacy-blurred .cards-grid,
+.app-shell.is-privacy-blurred .modal-panel {
+  filter: blur(18px);
+  user-select: none;
+  pointer-events: none;
+  transition: filter 100ms ease-out;
+}
+
 .app-footer {
   padding: 16px 24px;
   text-align: center;
