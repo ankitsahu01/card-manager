@@ -13,6 +13,7 @@ export interface EncryptedCardPayload {
   notes: string;
   billDay?: number | null;
   dueDay?: number | null;
+  paidForDueDate?: string | null;
 }
 
 export interface CipherRecord {

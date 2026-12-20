@@ -56,6 +56,12 @@ const dayOfMonthSchema = z
   .nullable()
   .optional();
 
+const paidForDueDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid paid date")
+  .nullable()
+  .optional();
+
 export const createCardSchema = z
   .object({
     cardType: z.enum(CARD_TYPES),
@@ -69,6 +75,7 @@ export const createCardSchema = z
     notes: z.string().trim().max(300).optional().default(""),
     billDay: dayOfMonthSchema,
     dueDay: dayOfMonthSchema,
+    paidForDueDate: paidForDueDateSchema,
   })
   .strict();
 
@@ -104,6 +111,7 @@ export const updateCardSchema = z
     notes: z.string().trim().max(300).optional().default(""),
     billDay: dayOfMonthSchema,
     dueDay: dayOfMonthSchema,
+    paidForDueDate: paidForDueDateSchema,
   })
   .strict();
 

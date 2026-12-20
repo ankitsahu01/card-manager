@@ -98,6 +98,7 @@ const toCardDto = (row: CardRow, userId: string) => {
     notes: secret.notes,
     billDay: row.card_type === "Credit" ? (secret.billDay ?? null) : null,
     dueDay: row.card_type === "Credit" ? (secret.dueDay ?? null) : null,
+    paidForDueDate: row.card_type === "Credit" ? (secret.paidForDueDate ?? null) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -189,6 +190,7 @@ app.post("/api/cards", async (req: Request, res: Response, next: NextFunction) =
       notes: input.notes,
       billDay: input.cardType === "Credit" ? (input.billDay ?? null) : null,
       dueDay: input.cardType === "Credit" ? (input.dueDay ?? null) : null,
+      paidForDueDate: input.cardType === "Credit" ? (input.paidForDueDate ?? null) : null,
     });
 
     const db = await getDb();
@@ -275,6 +277,17 @@ app.put("/api/cards/:id", async (req: Request, res: Response, next: NextFunction
     const network = input.network ?? detectNetwork(cardNumber);
     const last4 = cardNumber.slice(-4);
 
+    const nextDueDay = input.cardType === "Credit" ? (input.dueDay ?? null) : null;
+    const dueDayChanged = nextDueDay !== (existingSecret.dueDay ?? null);
+    const paidForDueDate =
+      input.cardType !== "Credit"
+        ? null
+        : input.paidForDueDate !== undefined
+          ? input.paidForDueDate
+          : dueDayChanged
+            ? null
+            : (existingSecret.paidForDueDate ?? null);
+
     const cipher = encryptPayload(userId, cardId, {
       cardholderName: input.cardholderName,
       cardNumber,
@@ -282,7 +295,8 @@ app.put("/api/cards/:id", async (req: Request, res: Response, next: NextFunction
       cvv,
       notes: input.notes,
       billDay: input.cardType === "Credit" ? (input.billDay ?? null) : null,
-      dueDay: input.cardType === "Credit" ? (input.dueDay ?? null) : null,
+      dueDay: nextDueDay,
+      paidForDueDate,
     });
 
     const updateRes = await db.execute({
