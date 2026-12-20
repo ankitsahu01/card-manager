@@ -44,9 +44,8 @@ const cvvSchema = z
 const networkSchema = z
   .string()
   .trim()
-  .max(40, "Network must be 40 characters or fewer")
-  .optional()
-  .transform((v) => (v && v.length > 0 ? v : undefined));
+  .min(1, "Network is required")
+  .max(40, "Network must be 40 characters or fewer");
 
 const dayOfMonthSchema = z
   .number()

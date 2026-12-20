@@ -144,9 +144,13 @@ const requireUnlocked = async (req: Request, res: Response, next: NextFunction):
       sql: `SELECT 1 FROM user_locks WHERE user_id = ?`,
       args: [userId],
     });
-    if (lockRes.rows.length > 0 && !hasValidUnlockCookie(req, userId)) {
-      res.status(423).json({ error: "App is locked" });
-      return;
+    if (lockRes.rows.length > 0) {
+      if (!hasValidUnlockCookie(req, userId)) {
+        res.status(423).json({ error: "App is locked" });
+        return;
+      }
+      // Slide unlock window while user is actively using the app
+      setUnlockCookie(res, userId);
     }
     next();
   } catch (err) {
