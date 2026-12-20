@@ -1257,6 +1257,12 @@ textarea:focus-visible,
   box-shadow: 0 0 0 3px rgba(0, 89, 181, 0.16);
 }
 
+.input::placeholder,
+.search-input::placeholder {
+  color: #b9c0cf;
+  opacity: 1;
+}
+
 .input-mono {
   font-family: var(--font-mono);
   letter-spacing: 0.5px;
