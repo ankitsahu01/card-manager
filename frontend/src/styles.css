@@ -1385,6 +1385,21 @@ textarea:focus-visible,
   transform: rotate(180deg);
 }
 
+.pull-spinner {
+  color: var(--primary);
+  animation: flower-spin 0.9s steps(12, end) infinite;
+}
+
+.btn-primary .pull-spinner {
+  color: currentColor;
+}
+
+@keyframes flower-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (display-mode: standalone) {
   html,
   body {

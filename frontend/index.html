@@ -16,10 +16,40 @@
     <link
       href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <style>
+      .boot-loader{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f9f9ff;color:#0059b5}
+      .boot-spinner{animation:boot-spin .9s steps(12,end) infinite}
+      @keyframes boot-spin{to{transform:rotate(360deg)}}
+    </style>
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="margin:0;background:#f9f9ff">
+    <div id="root">
+      <div class="boot-loader" role="status" aria-label="Loading">
+        <svg class="boot-spinner" width="28" height="28" viewBox="0 0 24 24" fill="none">
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="1.00" transform="rotate(0 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.92" transform="rotate(30 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.85" transform="rotate(60 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.77" transform="rotate(90 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.69" transform="rotate(120 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.62" transform="rotate(150 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.54" transform="rotate(180 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.47" transform="rotate(210 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.39" transform="rotate(240 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.31" transform="rotate(270 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.24" transform="rotate(300 12 12)"/>
+          <line x1="12" y1="2.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.16" transform="rotate(330 12 12)"/>
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

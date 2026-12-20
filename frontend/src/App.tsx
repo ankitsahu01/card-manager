@@ -10,6 +10,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CloseIcon,
+  FlowerSpinner,
   LogoutIcon,
   PlusIcon,
   SearchIcon,
@@ -41,6 +42,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [pullDistance, setPullDistance] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const pullStartYRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -247,7 +249,11 @@ export default function App() {
   }, [cards, filter, search]);
 
   if (checkingAuth) {
-    return <main className="center-state">Loading CC Manage…</main>;
+    return (
+      <main className="center-state">
+        <FlowerSpinner size={28} />
+      </main>
+    );
   }
 
   if (!user) {
@@ -265,7 +271,7 @@ export default function App() {
     (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!isStandalonePwa() || modalOpen || deleteTarget || logoutOpen || loadingCards) return;
+    if (!isStandalonePwa() || modalOpen || deleteTarget || logoutOpen || loadingCards || refreshing) return;
     if (window.scrollY <= 0 && e.touches.length === 1) {
       pullStartYRef.current = e.touches[0].clientY;
     } else {
@@ -291,9 +297,10 @@ export default function App() {
   const handleTouchEnd = () => {
     if (pullStartYRef.current === null) return;
     pullStartYRef.current = null;
-    if (pullDistance >= 72 && !loadingCards) {
+    if (pullDistance >= 72 && !loadingCards && !refreshing) {
       setPullDistance(0);
-      void loadCards();
+      setRefreshing(true);
+      void loadCards().finally(() => setRefreshing(false));
     } else {
       setPullDistance(0);
     }
@@ -368,12 +375,21 @@ export default function App() {
       </header>
 
       <main className="main-content" id="top">
-        {pullDistance > 0 && (
-          <div className="pull-indicator" style={{ height: `${Math.round(pullDistance)}px` }}>
-            <span className={`pull-arrow ${pullDistance >= 72 ? "is-ready" : ""}`}>
-              <ArrowDownIcon />
-            </span>
-            <span>{pullDistance >= 72 ? "Release to refresh" : "Pull to refresh"}</span>
+        {(pullDistance > 0 || refreshing) && (
+          <div
+            className="pull-indicator"
+            style={{ height: refreshing ? "56px" : `${Math.round(pullDistance)}px` }}
+          >
+            {refreshing ? (
+              <FlowerSpinner />
+            ) : (
+              <>
+                <span className={`pull-arrow ${pullDistance >= 72 ? "is-ready" : ""}`}>
+                  <ArrowDownIcon />
+                </span>
+                <span>{pullDistance >= 72 ? "Release to refresh" : "Pull to refresh"}</span>
+              </>
+            )}
           </div>
         )}
         <section className="page-hero">
@@ -445,9 +461,11 @@ export default function App() {
           </div>
 
           <p className="card-count">
-            {loadingCards
-              ? "Loading…"
-              : `Showing ${visibleCards.length} ${visibleCards.length === 1 ? "card" : "cards"}`}
+            {loadingCards ? (
+              <FlowerSpinner size={15} />
+            ) : (
+              `Showing ${visibleCards.length} ${visibleCards.length === 1 ? "card" : "cards"}`
+            )}
           </p>
         </section>
 

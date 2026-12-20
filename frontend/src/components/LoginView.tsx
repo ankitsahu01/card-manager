@@ -1,5 +1,5 @@
 import { GoogleLogin } from "@react-oauth/google";
-import { WalletIcon } from "./Icons";
+import { FlowerSpinner, WalletIcon } from "./Icons";
 
 interface LoginViewProps {
   onCredential: (credential: string) => void;
@@ -21,7 +21,7 @@ export function LoginView({ onCredential, error, busy }: LoginViewProps) {
 
         <div className="login-button-wrap">
           {busy ? (
-            <span className="login-subtitle">Signing in…</span>
+            <FlowerSpinner size={22} />
           ) : (
             <GoogleLogin
               onSuccess={(res) => {

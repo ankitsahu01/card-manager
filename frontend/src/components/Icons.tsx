@@ -118,6 +118,40 @@ export function ArrowDownIcon({ size = 15 }: { size?: number }) {
   );
 }
 
+export function FlowerSpinner({ size = 22 }: { size?: number }) {
+  const petals = Array.from({ length: 12 }, (_, i) => ({
+    angle: i * 30,
+    opacity: (0.16 + ((11 - i) / 11) * 0.84).toFixed(2),
+  }));
+
+  return (
+    <svg
+      className="pull-spinner"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-label="Loading"
+      role="status"
+    >
+      {petals.map(({ angle, opacity }) => (
+        <line
+          key={angle}
+          x1="12"
+          y1="2.5"
+          x2="12"
+          y2="6.5"
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          opacity={opacity}
+          transform={`rotate(${angle} 12 12)`}
+        />
+      ))}
+    </svg>
+  );
+}
+
 export function NetworkMark({ network }: { network: string }) {
   if (network === "Mastercard") {
     return (

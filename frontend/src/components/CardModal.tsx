@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState, type CSSProperties } from "react";
 import { Card, CardPayload, CardType } from "../types";
-import { CloseIcon, NetworkMark } from "./Icons";
+import { CloseIcon, FlowerSpinner, NetworkMark } from "./Icons";
 import { BankLogo, getBankTheme } from "./BankLogo";
 
 interface CardModalProps {
@@ -411,7 +411,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? "Saving…" : editingCard ? "Save Changes" : "Save Card"}
+                {saving ? <FlowerSpinner size={16} /> : editingCard ? "Save Changes" : "Save Card"}
               </button>
             </footer>
           </form>
