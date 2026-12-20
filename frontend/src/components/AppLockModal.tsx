@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { api } from "../api";
+import { api, ApiError } from "../api";
 import { AuthUser, LockStatus } from "../types";
 import { isBiometricSupported, registerDeviceBiometric } from "../webauthn";
 import { CloseIcon, FingerprintIcon, FlowerSpinner, LockIcon } from "./Icons";
@@ -11,6 +11,7 @@ interface AppLockModalProps {
   onClose: () => void;
   onLockUpdated: (lock: LockStatus) => void;
   onLockNow: () => void;
+  onSessionExpired: (message: string) => void;
   onToast: (message: string) => void;
 }
 
@@ -21,6 +22,7 @@ export function AppLockModal({
   onClose,
   onLockUpdated,
   onLockNow,
+  onSessionExpired,
   onToast,
 }: AppLockModalProps) {
   const [currentMpin, setCurrentMpin] = useState("");
@@ -28,6 +30,7 @@ export function AppLockModal({
   const [confirmMpin, setConfirmMpin] = useState("");
   const [saving, setSaving] = useState(false);
   const [bioBusy, setBioBusy] = useState(false);
+  const [enableBioOnSetup, setEnableBioOnSetup] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,6 +41,7 @@ export function AppLockModal({
     setError(null);
     setSaving(false);
     setBioBusy(false);
+    setEnableBioOnSetup(true);
   }, [open]);
 
   if (!open) return null;
@@ -63,10 +67,29 @@ export function AppLockModal({
     try {
       const { lock } = await api.setMpin(mpin, lockStatus.hasMpin ? currentMpin : undefined);
       sessionStorage.setItem("cc_unlocked", "1");
+      if (!lockStatus.hasMpin && enableBioOnSetup && biometricAvailable) {
+        try {
+          const { lock: bioLock } = await registerDeviceBiometric(user.email);
+          onLockUpdated(bioLock);
+          onToast("App Lock & Biometrics enabled");
+          onClose();
+          return;
+        } catch {
+          onLockUpdated(lock);
+          onToast("MPIN enabled (biometrics skipped)");
+          onClose();
+          return;
+        }
+      }
       onLockUpdated(lock);
       onToast(lockStatus.hasMpin ? "MPIN updated" : "App Lock enabled (2m timeout)");
       onClose();
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        onClose();
+        onSessionExpired(err.message);
+        return;
+      }
       setError(err instanceof Error ? err.message : "Could not save MPIN");
     } finally {
       setSaving(false);
@@ -88,6 +111,11 @@ export function AppLockModal({
       onToast("App Lock removed");
       onClose();
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        onClose();
+        onSessionExpired(err.message);
+        return;
+      }
       setError(err instanceof Error ? err.message : "Could not remove App Lock");
     } finally {
       setSaving(false);
@@ -194,27 +222,37 @@ export function AppLockModal({
             />
           </div>
 
-          {lockStatus.hasMpin && biometricAvailable && (
+          {biometricAvailable && (
             <div className="lock-bio-row">
               <div>
                 <p className="lock-bio-title">Biometric Unlock</p>
                 <p className="lock-bio-sub">Face ID, Touch ID, or Fingerprint</p>
               </div>
-              <button
-                type="button"
-                className={`btn ${lockStatus.hasPasskey ? "btn-secondary" : "btn-primary"}`}
-                onClick={() => void handleToggleBiometric()}
-                disabled={bioBusy}
-              >
-                {bioBusy ? (
-                  <FlowerSpinner size={15} />
-                ) : (
-                  <>
-                    <FingerprintIcon size={15} />
-                    <span>{lockStatus.hasPasskey ? "Disable" : "Enable"}</span>
-                  </>
-                )}
-              </button>
+              {lockStatus.hasMpin ? (
+                <button
+                  type="button"
+                  className={`btn ${lockStatus.hasPasskey ? "btn-secondary" : "btn-primary"}`}
+                  onClick={() => void handleToggleBiometric()}
+                  disabled={bioBusy}
+                >
+                  {bioBusy ? (
+                    <FlowerSpinner size={15} />
+                  ) : (
+                    <>
+                      <FingerprintIcon size={15} />
+                      <span>{lockStatus.hasPasskey ? "Disable" : "Enable"}</span>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <input
+                  type="checkbox"
+                  checked={enableBioOnSetup}
+                  onChange={(e) => setEnableBioOnSetup(e.target.checked)}
+                  aria-label="Enable Biometric Unlock"
+                  style={{ width: 18, height: 18, accentColor: "var(--primary)", cursor: "pointer" }}
+                />
+              )}
             </div>
           )}
 

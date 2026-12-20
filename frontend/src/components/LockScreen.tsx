@@ -23,8 +23,8 @@ export function LockScreen({
   const [mpin, setMpin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showForgot, setShowForgot] = useState(false);
   const bioPromptedRef = useRef(false);
+  const digitRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const handleBiometric = async () => {
     if (busy) return;
@@ -61,6 +61,7 @@ export function LockScreen({
       onUnlocked();
     } catch (err) {
       setMpin("");
+      if (!hasPasskey) digitRefs.current[0]?.focus();
       if (err instanceof ApiError && err.status === 401) {
         onSessionExpired(err.message);
         return;
@@ -71,12 +72,34 @@ export function LockScreen({
     }
   };
 
-  const handlePinChange = (raw: string) => {
-    const digits = raw.replace(/\D/g, "").slice(0, 4);
-    setMpin(digits);
+  const handleDigitChange = (index: number, raw: string) => {
+    const cleaned = raw.replace(/\D/g, "");
     setError(null);
-    if (digits.length === 4) {
-      void submitMpin(digits);
+    if (cleaned.length > 1) {
+      const next = cleaned.slice(0, 4);
+      setMpin(next);
+      const targetIdx = Math.min(3, next.length);
+      digitRefs.current[targetIdx]?.focus();
+      if (next.length === 4) void submitMpin(next);
+      return;
+    }
+    const chars = mpin.padEnd(4, " ").split("");
+    chars[index] = cleaned || " ";
+    const next = chars.join("").trimEnd().replace(/ /g, "");
+    setMpin(next);
+    if (cleaned && index < 3) {
+      digitRefs.current[index + 1]?.focus();
+    }
+    if (next.length === 4) {
+      void submitMpin(next);
+    }
+  };
+
+  const handleDigitKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && !mpin[index] && index > 0) {
+      const next = mpin.slice(0, index - 1);
+      setMpin(next);
+      digitRefs.current[index - 1]?.focus();
     }
   };
 
@@ -97,6 +120,8 @@ export function LockScreen({
     }
   };
 
+  const firstName = (user.name || user.email.split("@")[0] || "").trim().split(/\s+/)[0];
+
   return (
     <main className="login-page">
       <section className="login-card lock-card" aria-label="Unlock CC Manage">
@@ -105,32 +130,32 @@ export function LockScreen({
             <LockIcon size={22} />
           </span>
           <h1 className="login-title">CC Manage Locked</h1>
-          <p className="login-subtitle">{user.email}</p>
+          <p className="login-subtitle">{firstName}</p>
         </div>
 
         <div className="lock-pin-wrap">
-          <label htmlFor="unlock-mpin" className="lock-label">
-            Enter 4-digit MPIN
-          </label>
-          <div className="mpin-dots" aria-hidden="true">
+          <span className="lock-label">Enter 4-digit MPIN</span>
+          <div className="mpin-boxes" role="group" aria-label="4-digit MPIN">
             {[0, 1, 2, 3].map((idx) => (
-              <span key={idx} className={`mpin-dot ${idx < mpin.length ? "is-filled" : ""}`} />
+              <input
+                key={idx}
+                ref={(el) => {
+                  digitRefs.current[idx] = el;
+                }}
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                autoComplete={idx === 0 ? "one-time-code" : "off"}
+                autoFocus={!hasPasskey && idx === 0}
+                disabled={busy}
+                value={mpin[idx] || ""}
+                onChange={(e) => handleDigitChange(idx, e.target.value)}
+                onKeyDown={(e) => handleDigitKeyDown(idx, e)}
+                className="mpin-box"
+                aria-label={`MPIN digit ${idx + 1}`}
+              />
             ))}
           </div>
-          <input
-            id="unlock-mpin"
-            type="password"
-            inputMode="numeric"
-            pattern="\d{4}"
-            maxLength={4}
-            autoComplete="one-time-code"
-            autoFocus={!hasPasskey}
-            disabled={busy}
-            value={mpin}
-            onChange={(e) => handlePinChange(e.target.value)}
-            className="mpin-input"
-            aria-label="4-digit MPIN"
-          />
         </div>
 
         {busy && (
@@ -157,28 +182,17 @@ export function LockScreen({
         )}
 
         <div className="lock-forgot-wrap">
-          {!showForgot ? (
-            <button
-              type="button"
-              className="lock-forgot-btn"
-              onClick={() => setShowForgot(true)}
-              disabled={busy}
-            >
-              Forgot MPIN? Verify with Google
-            </button>
-          ) : (
-            <div className="lock-google-reset">
-              <p className="lock-reset-hint">Verify your Google account to reset MPIN:</p>
-              <GoogleLogin
-                onSuccess={(res) => void handleGoogleRecovery(res.credential || "")}
-                onError={() => void handleGoogleRecovery("")}
-                text="continue_with"
-                shape="pill"
-                size="medium"
-                theme="outline"
-              />
-            </div>
-          )}
+          <div className="lock-google-reset">
+            <p className="lock-reset-hint">Forgot MPIN? Reset with Google:</p>
+            <GoogleLogin
+              onSuccess={(res) => void handleGoogleRecovery(res.credential || "")}
+              onError={() => void handleGoogleRecovery("")}
+              text="continue_with"
+              shape="pill"
+              size="medium"
+              theme="outline"
+            />
+          </div>
         </div>
       </section>
     </main>

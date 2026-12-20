@@ -28,23 +28,31 @@ export const isBiometricSupported = (): boolean =>
 export const registerDeviceBiometric = async (email: string) => {
   const { challenge } = await api.passkeyChallenge();
   const userId = new TextEncoder().encode(email.slice(0, 64));
-  const cred = (await navigator.credentials.create({
-    publicKey: {
-      challenge: fromBase64Url(challenge),
-      rp: { name: "CC Manage", id: window.location.hostname },
-      user: { id: userId, name: email, displayName: email },
-      pubKeyCredParams: [
-        { type: "public-key", alg: -7 },
-        { type: "public-key", alg: -257 },
-      ],
-      authenticatorSelection: {
-        authenticatorAttachment: "platform",
-        userVerification: "required",
-        residentKey: "preferred",
+  let cred: PublicKeyCredential | null;
+  try {
+    cred = (await navigator.credentials.create({
+      publicKey: {
+        challenge: fromBase64Url(challenge),
+        rp: { name: "CC Manage", id: window.location.hostname },
+        user: { id: userId, name: email, displayName: email },
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },
+          { type: "public-key", alg: -257 },
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          userVerification: "required",
+          residentKey: "preferred",
+        },
+        timeout: 60_000,
       },
-      timeout: 60_000,
-    },
-  })) as PublicKeyCredential | null;
+    })) as PublicKeyCredential | null;
+  } catch (err) {
+    if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "AbortError")) {
+      throw new Error("Biometric setup cancelled");
+    }
+    throw err;
+  }
 
   if (!cred) throw new Error("Biometric setup cancelled");
   const resp = cred.response as AuthenticatorAttestationResponse;
@@ -66,18 +74,26 @@ export const verifyDeviceBiometric = async (): Promise<boolean> => {
   if (allowCredentials.length === 0) {
     throw new Error("No biometric credential registered");
   }
-  const assertion = (await navigator.credentials.get({
-    publicKey: {
-      challenge: fromBase64Url(challenge),
-      rpId: window.location.hostname,
-      allowCredentials: allowCredentials.map((id) => ({
-        type: "public-key",
-        id: fromBase64Url(id),
-      })),
-      userVerification: "required",
-      timeout: 60_000,
-    },
-  })) as PublicKeyCredential | null;
+  let assertion: PublicKeyCredential | null;
+  try {
+    assertion = (await navigator.credentials.get({
+      publicKey: {
+        challenge: fromBase64Url(challenge),
+        rpId: window.location.hostname,
+        allowCredentials: allowCredentials.map((id) => ({
+          type: "public-key",
+          id: fromBase64Url(id),
+        })),
+        userVerification: "required",
+        timeout: 60_000,
+      },
+    })) as PublicKeyCredential | null;
+  } catch (err) {
+    if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "AbortError")) {
+      throw new Error("Biometric unlock cancelled. Enter MPIN or try again.");
+    }
+    throw err;
+  }
 
   if (!assertion) throw new Error("Biometric unlock cancelled");
   const resp = assertion.response as AuthenticatorAssertionResponse;

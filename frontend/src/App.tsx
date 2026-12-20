@@ -718,6 +718,12 @@ export default function App() {
         onClose={() => setAppLockOpen(false)}
         onLockUpdated={setLockStatus}
         onLockNow={lockNow}
+        onSessionExpired={(message) => {
+          sessionStorage.removeItem("cc_unlocked");
+          setUser(null);
+          setCards([]);
+          setAuthError(message);
+        }}
         onToast={showToast}
       />
 
