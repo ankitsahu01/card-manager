@@ -10,14 +10,29 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CloseIcon,
+  DownloadIcon,
   FlowerSpinner,
   LogoutIcon,
   PlusIcon,
   SearchIcon,
+  ShareIcon,
   WalletIcon,
 } from "./components/Icons";
 
 type FilterValue = "all" | CardType;
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+const isStandalonePwa = () =>
+  window.matchMedia("(display-mode: standalone)").matches ||
+  (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+const isIosDevice = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -44,6 +59,8 @@ export default function App() {
   const [pullDistance, setPullDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const pullStartYRef = useRef<number | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [iosInstallOpen, setIosInstallOpen] = useState(false);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -60,6 +77,20 @@ export default function App() {
   useEffect(() => {
     setAvatarImgError(false);
   }, [user?.picture]);
+
+  useEffect(() => {
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const handleInstalled = () => setInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("appinstalled", handleInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("appinstalled", handleInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -266,12 +297,8 @@ export default function App() {
     );
   }
 
-  const isStandalonePwa = () =>
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!isStandalonePwa() || modalOpen || deleteTarget || logoutOpen || loadingCards || refreshing) return;
+    if (!isStandalonePwa() || modalOpen || deleteTarget || logoutOpen || iosInstallOpen || loadingCards || refreshing) return;
     if (window.scrollY <= 0 && e.touches.length === 1) {
       pullStartYRef.current = e.touches[0].clientY;
     } else {
@@ -306,6 +333,18 @@ export default function App() {
     }
   };
 
+  const canInstall = !isStandalonePwa() && (Boolean(installPrompt) || isIosDevice());
+
+  const handleInstallClick = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      if (outcome === "accepted") setInstallPrompt(null);
+      return;
+    }
+    setIosInstallOpen(true);
+  };
+
   return (
     <div
       className="app-shell"
@@ -324,6 +363,18 @@ export default function App() {
           </a>
 
           <div className="header-actions" ref={menuRef}>
+            {canInstall && (
+              <button
+                type="button"
+                className="install-btn"
+                onClick={() => void handleInstallClick()}
+                aria-label="Install app"
+                title="Add to Home Screen"
+              >
+                <DownloadIcon size={15} />
+                <span>Install</span>
+              </button>
+            )}
             <div className="user-menu">
               <button
                 type="button"
@@ -605,6 +656,45 @@ export default function App() {
               </button>
               <button type="button" className="btn btn-primary" onClick={handleLogout}>
                 Log Out
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {iosInstallOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ios-install-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIosInstallOpen(false);
+          }}
+        >
+          <div className="modal-panel modal-panel-sm">
+            <h2 id="ios-install-title" className="modal-title">
+              Add CC Manage to Home Screen
+            </h2>
+            <ol className="ios-install-steps">
+              <li>
+                Tap the{" "}
+                <span className="ios-share-inline">
+                  <ShareIcon size={15} /> Share
+                </span>{" "}
+                button in Safari&apos;s toolbar.
+              </li>
+              <li>
+                Scroll down and tap <strong>Add to Home Screen</strong>.
+              </li>
+            </ol>
+            <footer className="modal-footer-plain">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setIosInstallOpen(false)}
+              >
+                Got it
               </button>
             </footer>
           </div>
