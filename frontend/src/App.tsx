@@ -68,7 +68,6 @@ export default function App() {
   const pullStartYRef = useRef<number | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [iosInstallOpen, setIosInstallOpen] = useState(false);
-  const [privacyBlur, setPrivacyBlur] = useState(false);
   const [lockStatus, setLockStatus] = useState<LockStatus>(DEFAULT_LOCK_STATUS);
   const [appLockOpen, setAppLockOpen] = useState(false);
   const lastActiveAtRef = useRef<number>(Date.now());
@@ -100,29 +99,6 @@ export default function App() {
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
       window.removeEventListener("appinstalled", handleInstalled);
-    };
-  }, []);
-
-  useEffect(() => {
-    const hideForPrivacy = () => setPrivacyBlur(true);
-    const showIfActive = () => {
-      if (!document.hidden && document.hasFocus()) {
-        setPrivacyBlur(false);
-      }
-    };
-    const onVisibility = () => {
-      if (document.hidden) hideForPrivacy();
-      else showIfActive();
-    };
-    window.addEventListener("blur", hideForPrivacy);
-    window.addEventListener("pagehide", hideForPrivacy);
-    window.addEventListener("focus", showIfActive);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.removeEventListener("blur", hideForPrivacy);
-      window.removeEventListener("pagehide", hideForPrivacy);
-      window.removeEventListener("focus", showIfActive);
-      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
@@ -470,7 +446,7 @@ export default function App() {
 
   return (
     <div
-      className={`app-shell ${privacyBlur ? "is-privacy-blurred" : ""}`}
+      className="app-shell"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
