@@ -205,6 +205,49 @@ app.post("/api/lock/lock", (_req: Request, res: Response) => {
   res.status(204).end();
 });
 
+const verifyMpinOrLockout = async (
+  db: Awaited<ReturnType<typeof getDb>>,
+  res: Response,
+  userId: string,
+  mpin: string | undefined
+): Promise<"ok" | "no_lock" | "handled"> => {
+  const rowRes = await db.execute({
+    sql: `SELECT mpin_hash, failed_attempts FROM user_locks WHERE user_id = ?`,
+    args: [userId],
+  });
+  if (rowRes.rows.length === 0) return "no_lock";
+
+  const row = rowRes.rows[0] as unknown as { mpin_hash: string; failed_attempts: number };
+  if (!mpin || !verifyMpinHash(mpin, row.mpin_hash)) {
+    const nextAttempts = Number(row.failed_attempts || 0) + 1;
+    if (nextAttempts >= 5) {
+      await db.execute({
+        sql: `UPDATE user_locks SET failed_attempts = 0 WHERE user_id = ?`,
+        args: [userId],
+      });
+      clearSessionCookie(res);
+      clearUnlockCookie(res);
+      res.status(401).json({ error: "Too many wrong attempts. Please sign in with Google." });
+      return "handled";
+    }
+    await db.execute({
+      sql: `UPDATE user_locks SET failed_attempts = ? WHERE user_id = ?`,
+      args: [nextAttempts, userId],
+    });
+    res.status(403).json({
+      error: `Incorrect MPIN (${5 - nextAttempts} attempts left)`,
+      attemptsLeft: 5 - nextAttempts,
+    });
+    return "handled";
+  }
+
+  await db.execute({
+    sql: `UPDATE user_locks SET failed_attempts = 0 WHERE user_id = ?`,
+    args: [userId],
+  });
+  return "ok";
+};
+
 app.post("/api/lock/mpin", async (req: Request, res: Response, next: NextFunction) => {
   const parsed = setMpinSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -214,17 +257,8 @@ app.post("/api/lock/mpin", async (req: Request, res: Response, next: NextFunctio
   try {
     const userId = req.user!.sub;
     const db = await getDb();
-    const existingRes = await db.execute({
-      sql: `SELECT mpin_hash FROM user_locks WHERE user_id = ?`,
-      args: [userId],
-    });
-    if (existingRes.rows.length > 0) {
-      const existing = existingRes.rows[0] as unknown as { mpin_hash: string };
-      if (!parsed.data.currentMpin || !verifyMpinHash(parsed.data.currentMpin, existing.mpin_hash)) {
-        res.status(403).json({ error: "Current MPIN is incorrect" });
-        return;
-      }
-    }
+    const check = await verifyMpinOrLockout(db, res, userId, parsed.data.currentMpin);
+    if (check === "handled") return;
     const mpinHash = hashMpin(parsed.data.mpin);
     await db.execute({
       sql: `INSERT INTO user_locks (user_id, mpin_hash, failed_attempts)
@@ -251,42 +285,8 @@ app.post("/api/lock/mpin/verify", async (req: Request, res: Response, next: Next
   try {
     const userId = req.user!.sub;
     const db = await getDb();
-    const rowRes = await db.execute({
-      sql: `SELECT mpin_hash, failed_attempts FROM user_locks WHERE user_id = ?`,
-      args: [userId],
-    });
-    if (rowRes.rows.length === 0) {
-      setUnlockCookie(res, userId);
-      res.json({ unlocked: true });
-      return;
-    }
-    const row = rowRes.rows[0] as unknown as { mpin_hash: string; failed_attempts: number };
-    if (!verifyMpinHash(parsed.data.mpin, row.mpin_hash)) {
-      const nextAttempts = Number(row.failed_attempts || 0) + 1;
-      if (nextAttempts >= 5) {
-        await db.execute({
-          sql: `UPDATE user_locks SET failed_attempts = 0 WHERE user_id = ?`,
-          args: [userId],
-        });
-        clearSessionCookie(res);
-        clearUnlockCookie(res);
-        res.status(401).json({ error: "Too many wrong attempts. Please sign in with Google." });
-        return;
-      }
-      await db.execute({
-        sql: `UPDATE user_locks SET failed_attempts = ? WHERE user_id = ?`,
-        args: [nextAttempts, userId],
-      });
-      res.status(403).json({
-        error: `Incorrect MPIN (${5 - nextAttempts} attempts left)`,
-        attemptsLeft: 5 - nextAttempts,
-      });
-      return;
-    }
-    await db.execute({
-      sql: `UPDATE user_locks SET failed_attempts = 0 WHERE user_id = ?`,
-      args: [userId],
-    });
+    const check = await verifyMpinOrLockout(db, res, userId, parsed.data.mpin);
+    if (check === "handled") return;
     setUnlockCookie(res, userId);
     res.json({ unlocked: true });
   } catch (err) {
@@ -303,17 +303,8 @@ app.post("/api/lock/disable", async (req: Request, res: Response, next: NextFunc
   try {
     const userId = req.user!.sub;
     const db = await getDb();
-    const existingRes = await db.execute({
-      sql: `SELECT mpin_hash FROM user_locks WHERE user_id = ?`,
-      args: [userId],
-    });
-    if (existingRes.rows.length > 0) {
-      const existing = existingRes.rows[0] as unknown as { mpin_hash: string };
-      if (!verifyMpinHash(parsed.data.mpin, existing.mpin_hash)) {
-        res.status(403).json({ error: "Current MPIN is incorrect" });
-        return;
-      }
-    }
+    const check = await verifyMpinOrLockout(db, res, userId, parsed.data.mpin);
+    if (check === "handled") return;
     await Promise.all([
       db.execute({ sql: `DELETE FROM user_locks WHERE user_id = ?`, args: [userId] }),
       db.execute({ sql: `DELETE FROM user_passkeys WHERE user_id = ?`, args: [userId] }),
