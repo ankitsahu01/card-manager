@@ -702,7 +702,13 @@ export default function App() {
         )}
       </main>
 
-      <footer className="app-footer">Developed by Ankit</footer>
+      <footer className="app-footer">
+        <p className="app-footer-security">
+          <LockIcon size={13} />
+          <span>AES-256 encrypted · Private to your account</span>
+        </p>
+        <p className="app-footer-credit">Developed by Ankit</p>
+      </footer>
 
       <CardModal
         open={modalOpen}
