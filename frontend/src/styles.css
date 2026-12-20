@@ -646,6 +646,17 @@ textarea:focus-visible,
   color: #1c1917;
 }
 
+.card-due-badge-btn {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.card-due-badge-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
 .card-finish-titanium .card-due-badge:not(.is-urgent) {
   background: rgba(24, 28, 35, 0.1);
 }
@@ -813,6 +824,41 @@ textarea:focus-visible,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.card-mark-paid-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.card-mark-paid-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.card-mark-paid-btn.is-paid {
+  background: var(--success);
+  border-color: transparent;
+  color: #fff;
+}
+
+.card-mark-paid-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 
 /* Add Card Slot */

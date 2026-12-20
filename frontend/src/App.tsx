@@ -3,7 +3,7 @@ import { googleLogout } from "@react-oauth/google";
 import { api, ApiError } from "./api";
 import { AuthUser, Card, CardPayload, CardType } from "./types";
 import { LoginView } from "./components/LoginView";
-import { CardTile, daysUntilDay } from "./components/CardTile";
+import { CardTile, daysUntilDay, getNextDueDateKey } from "./components/CardTile";
 import { CardModal } from "./components/CardModal";
 import {
   ArrowDownIcon,
@@ -196,6 +196,31 @@ export default function App() {
     }
   };
 
+  const handleTogglePaid = async (card: Card, paidForDueDate: string | null) => {
+    try {
+      const { card: updated } = await api.updateCard(card.id, {
+        cardType: card.cardType,
+        label: card.label,
+        cardholderName: card.cardholderName,
+        expiry: card.expiry,
+        network: card.network,
+        finish: card.finish,
+        notes: card.notes,
+        billDay: card.billDay,
+        dueDay: card.dueDay,
+        paidForDueDate,
+      });
+      setCards((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      showToast(paidForDueDate ? "Bill marked as paid" : "Bill marked as unpaid");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setUser(null);
+      } else {
+        showToast(err instanceof Error ? err.message : "Could not update bill status");
+      }
+    }
+  };
+
   const visibleCards = useMemo(() => {
     const query = search.trim().toLowerCase();
     const filtered = cards.filter((c) => {
@@ -211,6 +236,7 @@ export default function App() {
 
     const urgencyScore = (c: Card): number => {
       if (c.cardType === "Credit" && c.dueDay) {
+        if (c.paidForDueDate === getNextDueDateKey(c.dueDay)) return 999;
         const d = daysUntilDay(c.dueDay);
         if (d <= 5) return d;
       }
@@ -461,6 +487,7 @@ export default function App() {
                   setModalOpen(true);
                 }}
                 onDelete={(c) => setDeleteTarget(c)}
+                onTogglePaid={handleTogglePaid}
                 onToast={showToast}
               />
             ))}

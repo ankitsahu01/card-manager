@@ -16,6 +16,7 @@ interface CardTileProps {
   card: Card;
   onEdit: (card: Card) => void;
   onDelete: (card: Card) => void;
+  onTogglePaid: (card: Card, paidForDueDate: string | null) => Promise<void> | void;
   onToast: (message: string) => void;
 }
 
@@ -38,7 +39,7 @@ const formatOrdinal = (day: number): string => {
   return `${day}th`;
 };
 
-export const daysUntilDay = (day: number): number => {
+const getNextDueDate = (day: number): Date => {
   const now = new Date();
   const y = now.getFullYear();
   const m = now.getMonth();
@@ -47,13 +48,25 @@ export const daysUntilDay = (day: number): number => {
   const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
   const targetThisMonth = Math.min(day, daysInMonth(y, m));
   if (targetThisMonth >= today) {
-    return targetThisMonth - today;
+    return new Date(y, m, targetThisMonth);
   }
   const nextMonth = new Date(y, m + 1, 1);
   const targetNextMonth = Math.min(day, daysInMonth(nextMonth.getFullYear(), nextMonth.getMonth()));
-  const nextDate = new Date(nextMonth.getFullYear(), nextMonth.getMonth(), targetNextMonth);
-  const todayDate = new Date(y, m, today);
-  return Math.round((nextDate.getTime() - todayDate.getTime()) / 86_400_000);
+  return new Date(nextMonth.getFullYear(), nextMonth.getMonth(), targetNextMonth);
+};
+
+export const daysUntilDay = (day: number): number => {
+  const now = new Date();
+  const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((getNextDueDate(day).getTime() - todayDate.getTime()) / 86_400_000);
+};
+
+export const getNextDueDateKey = (day: number): string => {
+  const d = getNextDueDate(day);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
 };
 
 const isCardExpired = (mmYY: string): boolean => {
@@ -67,26 +80,33 @@ const isCardExpired = (mmYY: string): boolean => {
   return yyyy < curYear || (yyyy === curYear && mm < curMonth);
 };
 
-const getUpcomingBadge = (card: Card, expired: boolean): { text: string; urgent: boolean } | null => {
-  if (expired || card.cardType !== "Credit") return null;
+type BadgeVariant = "default" | "urgent";
+
+const getUpcomingBadge = (
+  card: Card,
+  expired: boolean,
+  isPaid: boolean
+): { text: string; variant: BadgeVariant } | null => {
+  if (expired || card.cardType !== "Credit" || isPaid) return null;
   if (card.dueDay) {
     const d = daysUntilDay(card.dueDay);
-    if (d === 0) return { text: "Due today", urgent: true };
-    if (d === 1) return { text: "Due tomorrow", urgent: true };
-    if (d <= 5) return { text: `Due in ${d}d`, urgent: true };
+    if (d === 0) return { text: "Due today", variant: "urgent" };
+    if (d === 1) return { text: "Due tomorrow", variant: "urgent" };
+    if (d <= 5) return { text: `Due in ${d}d`, variant: "urgent" };
   }
   if (card.billDay) {
     const d = daysUntilDay(card.billDay);
-    if (d === 0) return { text: "Bill today", urgent: false };
-    if (d === 1) return { text: "Bill tomorrow", urgent: false };
-    if (d <= 3) return { text: `Bill in ${d}d`, urgent: false };
+    if (d === 0) return { text: "Bill today", variant: "default" };
+    if (d === 1) return { text: "Bill tomorrow", variant: "default" };
+    if (d <= 3) return { text: `Bill in ${d}d`, variant: "default" };
   }
   return null;
 };
 
-export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
+export function CardTile({ card, onEdit, onDelete, onTogglePaid, onToast }: CardTileProps) {
   const [revealed, setRevealed] = useState(false);
   const [copiedField, setCopiedField] = useState<"number" | "expiry" | "cvv" | null>(null);
+  const [savingPaid, setSavingPaid] = useState(false);
   const hideTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -121,7 +141,19 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
   };
 
   const expired = isCardExpired(card.expiry);
-  const badge = getUpcomingBadge(card, expired);
+  const currentDueKey = card.cardType === "Credit" && card.dueDay ? getNextDueDateKey(card.dueDay) : null;
+  const isPaid = Boolean(currentDueKey && card.paidForDueDate === currentDueKey);
+  const badge = getUpcomingBadge(card, expired, isPaid);
+
+  const handleTogglePaid = async () => {
+    if (!currentDueKey || savingPaid) return;
+    setSavingPaid(true);
+    try {
+      await onTogglePaid(card, isPaid ? null : currentDueKey);
+    } finally {
+      setSavingPaid(false);
+    }
+  };
   const theme = getBankTheme(card.label);
   const cardStyle = {
     "--card-primary": theme.primaryHex,
@@ -141,11 +173,20 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
           <div className="card-top-text">
             <div className="card-type-row">
               <span className="card-type">{card.cardType}</span>
-              {badge && (
-                <span className={`card-due-badge ${badge.urgent ? "is-urgent" : ""}`}>
-                  {badge.text}
-                </span>
-              )}
+              {badge &&
+                (currentDueKey && badge.variant === "urgent" ? (
+                  <button
+                    type="button"
+                    className="card-due-badge card-due-badge-btn is-urgent"
+                    onClick={handleTogglePaid}
+                    disabled={savingPaid}
+                    title="Mark bill as paid"
+                  >
+                    {badge.text}
+                  </button>
+                ) : (
+                  <span className="card-due-badge">{badge.text}</span>
+                ))}
             </div>
             <h2 className="card-label">{card.label}</h2>
           </div>
@@ -245,6 +286,18 @@ export function CardTile({ card, onEdit, onDelete, onToast }: CardTileProps) {
             <span className="card-note-item">Due: {formatOrdinal(card.dueDay)}</span>
           )}
           {card.notes && <span className="card-note-text">{card.notes}</span>}
+          {currentDueKey && !expired && (
+            <button
+              type="button"
+              className={`card-mark-paid-btn ${isPaid ? "is-paid" : ""}`}
+              onClick={handleTogglePaid}
+              disabled={savingPaid}
+              title={isPaid ? "Click to mark bill unpaid" : "Click to mark bill as paid"}
+            >
+              {isPaid && <CheckIcon size={11} />}
+              {isPaid ? "Paid" : "Mark paid"}
+            </button>
+          )}
         </div>
       ) : null}
     </article>

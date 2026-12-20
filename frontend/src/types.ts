@@ -22,6 +22,7 @@ export interface Card {
   notes: string;
   billDay: number | null;
   dueDay: number | null;
+  paidForDueDate: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -38,4 +39,5 @@ export interface CardPayload {
   notes?: string;
   billDay?: number | null;
   dueDay?: number | null;
+  paidForDueDate?: string | null;
 }
