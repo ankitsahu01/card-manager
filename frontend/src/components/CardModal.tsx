@@ -119,7 +119,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
     : editingCard
       ? `•••• •••• •••• ${editingCard.last4}`
       : "•••• •••• •••• 0000";
-  const previewNetwork = network.trim() || (digits ? detectPreviewNetwork(digits) : "Visa Platinum");
+  const previewNetwork = network.trim() || "Network";
   const previewTheme = getBankTheme(label);
   const previewStyle = {
     "--card-primary": previewTheme.primaryHex,
@@ -157,12 +157,18 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
         return;
       }
 
+      if (!network.trim()) {
+        setError("Network is required");
+        setSaving(false);
+        return;
+      }
+
       const payload: CardPayload = {
         cardType,
         label: label.trim(),
         cardholderName: cardholderName.trim(),
         expiry: expiry.trim(),
-        network: network.trim() || undefined,
+        network: network.trim(),
         notes: notes.trim(),
         billDay: parsedBill,
         dueDay: parsedDue,
@@ -363,8 +369,9 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                 <input
                   className="input"
                   type="text"
+                  required
                   maxLength={40}
-                  placeholder="Visa Platinum"
+                  placeholder="e.g., Visa Platinum"
                   value={network}
                   onChange={(e) => setNetwork(e.target.value)}
                 />
