@@ -1,12 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { googleLogout } from "@react-oauth/google";
 import { api, ApiError } from "./api";
 import { AuthUser, Card, CardPayload, CardType, LockStatus } from "./types";
 import { LoginView } from "./components/LoginView";
-import { LockScreen } from "./components/LockScreen";
-import { AppLockModal } from "./components/AppLockModal";
 import { CardTile, daysUntilDay, getNextDueDateKey } from "./components/CardTile";
-import { CardModal } from "./components/CardModal";
+
+const CardModal = lazy(() =>
+  import("./components/CardModal").then((m) => ({ default: m.CardModal }))
+);
+const AppLockModal = lazy(() =>
+  import("./components/AppLockModal").then((m) => ({ default: m.AppLockModal }))
+);
+const LockScreen = lazy(() =>
+  import("./components/LockScreen").then((m) => ({ default: m.LockScreen }))
+);
 import {
   ArrowDownIcon,
   CheckIcon,
@@ -53,6 +60,7 @@ export default function App() {
   const [search, setSearch] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [cardModalMounted, setCardModalMounted] = useState(false);
   const [editingCard, setEditingCard] = useState<Card | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Card | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -77,6 +85,10 @@ export default function App() {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2200);
   }, []);
+
+  useEffect(() => {
+    if (modalOpen) setCardModalMounted(true);
+  }, [modalOpen]);
 
   useEffect(() => {
     return () => {
@@ -367,28 +379,36 @@ export default function App() {
 
   if (lockStatus.hasMpin && !lockStatus.unlocked) {
     return (
-      <LockScreen
-        user={user}
-        hasPasskey={lockStatus.hasPasskey}
-        onUnlocked={() => {
-          sessionStorage.setItem("cc_unlocked", "1");
-          lastActiveAtRef.current = Date.now();
-          setLockStatus((prev) => ({ ...prev, unlocked: true }));
-        }}
-        onResetLock={(lock) => {
-          sessionStorage.setItem("cc_unlocked", "1");
-          lastActiveAtRef.current = Date.now();
-          setLockStatus(lock);
-          setAppLockOpen(true);
-          showToast("MPIN reset. Set a new MPIN.");
-        }}
-        onSessionExpired={(message) => {
-          sessionStorage.removeItem("cc_unlocked");
-          setUser(null);
-          setCards([]);
-          setAuthError(message);
-        }}
-      />
+      <Suspense
+        fallback={
+          <main className="center-state">
+            <FlowerSpinner size={28} />
+          </main>
+        }
+      >
+        <LockScreen
+          user={user}
+          hasPasskey={lockStatus.hasPasskey}
+          onUnlocked={() => {
+            sessionStorage.setItem("cc_unlocked", "1");
+            lastActiveAtRef.current = Date.now();
+            setLockStatus((prev) => ({ ...prev, unlocked: true }));
+          }}
+          onResetLock={(lock) => {
+            sessionStorage.setItem("cc_unlocked", "1");
+            lastActiveAtRef.current = Date.now();
+            setLockStatus(lock);
+            setAppLockOpen(true);
+            showToast("MPIN reset. Set a new MPIN.");
+          }}
+          onSessionExpired={(message) => {
+            sessionStorage.removeItem("cc_unlocked");
+            setUser(null);
+            setCards([]);
+            setAuthError(message);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -710,28 +730,36 @@ export default function App() {
         <p className="app-footer-credit">Developed by Ankit</p>
       </footer>
 
-      <CardModal
-        open={modalOpen}
-        editingCard={editingCard}
-        onClose={() => setModalOpen(false)}
-        onSave={handleSaveCard}
-      />
+      {cardModalMounted && (
+        <Suspense fallback={null}>
+          <CardModal
+            open={modalOpen}
+            editingCard={editingCard}
+            onClose={() => setModalOpen(false)}
+            onSave={handleSaveCard}
+          />
+        </Suspense>
+      )}
 
-      <AppLockModal
-        open={appLockOpen}
-        user={user}
-        lockStatus={lockStatus}
-        onClose={() => setAppLockOpen(false)}
-        onLockUpdated={setLockStatus}
-        onLockNow={lockNow}
-        onSessionExpired={(message) => {
-          sessionStorage.removeItem("cc_unlocked");
-          setUser(null);
-          setCards([]);
-          setAuthError(message);
-        }}
-        onToast={showToast}
-      />
+      {appLockOpen && (
+        <Suspense fallback={null}>
+          <AppLockModal
+            open={appLockOpen}
+            user={user}
+            lockStatus={lockStatus}
+            onClose={() => setAppLockOpen(false)}
+            onLockUpdated={setLockStatus}
+            onLockNow={lockNow}
+            onSessionExpired={(message) => {
+              sessionStorage.removeItem("cc_unlocked");
+              setUser(null);
+              setCards([]);
+              setAuthError(message);
+            }}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
 
       {deleteTarget && (
         <div

@@ -69,7 +69,7 @@ export const getNextDueDateKey = (day: number): string => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
-const isCardExpired = (mmYY: string): boolean => {
+export const isCardExpired = (mmYY: string): boolean => {
   if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(mmYY)) return false;
   const [mmStr, yyStr] = mmYY.split("/");
   const mm = Number(mmStr);
