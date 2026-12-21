@@ -225,67 +225,70 @@ export function CardTile({ card, onEdit, onDelete, onTogglePaid, onToast }: Card
         </div>
       </header>
 
-      <div className="card-middle">
-        <p className="card-number">{formatCardNumber(card.cardNumber, revealed, card.last4)}</p>
-        <div className="card-actions-inline">
-          <button
-            type="button"
-            className="card-icon-btn"
-            onClick={toggleReveal}
-            aria-label={revealed ? `Hide ${card.label} details` : `Reveal ${card.label} details`}
-            title={revealed ? "Hide details" : "Show details (auto-hides in 20s)"}
-          >
-            {revealed ? <EyeOffIcon /> : <EyeIcon />}
-          </button>
-          <button
-            type="button"
-            className={`card-icon-btn ${copiedField === "number" ? "is-copied" : ""}`}
-            onClick={() => copyText(card.cardNumber, "number", "Card number copied")}
-            aria-label={`Copy card number ending in ${card.last4}`}
-            title="Copy card number"
-          >
-            {copiedField === "number" ? <CheckIcon /> : <CopyIcon />}
-          </button>
+      <div className="card-center-block">
+        <div className="card-center-info">
+          <div className="card-middle">
+            <div className="card-number-inline">
+              <p className="card-number">{formatCardNumber(card.cardNumber, revealed, card.last4)}</p>
+              <button
+                type="button"
+                className={`cvv-copy-btn ${copiedField === "number" ? "is-copied" : ""}`}
+                onClick={() => copyText(card.cardNumber, "number", "Card number copied")}
+                aria-label={`Copy card number ending in ${card.last4}`}
+                title="Copy card number"
+              >
+                {copiedField === "number" ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+              </button>
+            </div>
+          </div>
+
+          <div className="card-expiry-row">
+            <div>
+              <span className="card-meta-label">Expires</span>
+              <span className="cvv-inline card-meta-mono">
+                {card.expiry}
+                <button
+                  type="button"
+                  className="cvv-copy-btn"
+                  onClick={() => copyText(card.expiry, "expiry", "Expiry copied")}
+                  aria-label={`Copy expiry for ${card.label}`}
+                  title="Copy expiry"
+                >
+                  {copiedField === "expiry" ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+                </button>
+              </span>
+            </div>
+            <div>
+              <span className="card-meta-label">CVV</span>
+              <span className="cvv-inline card-meta-mono">
+                {revealed ? card.cvv : "•••"}
+                <button
+                  type="button"
+                  className="cvv-copy-btn"
+                  onClick={() => copyText(card.cvv, "cvv", "CVV copied")}
+                  aria-label={`Copy CVV for ${card.label}`}
+                  title="Copy CVV"
+                >
+                  {copiedField === "cvv" ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+                </button>
+              </span>
+            </div>
+          </div>
         </div>
+
+        <button
+          type="button"
+          className="card-icon-btn"
+          onClick={toggleReveal}
+          aria-label={revealed ? `Hide ${card.label} details` : `Reveal ${card.label} details`}
+          title={revealed ? "Hide details" : "Show details (auto-hides in 20s)"}
+        >
+          {revealed ? <EyeOffIcon /> : <EyeIcon />}
+        </button>
       </div>
 
       <footer className="card-bottom">
-        <div className="card-meta-group">
-          <div>
-            <span className="card-meta-label">Cardholder</span>
-            <span className="card-meta-value card-meta-holder">{card.cardholderName}</span>
-          </div>
-          <div>
-            <span className="card-meta-label">Expires</span>
-            <span className="cvv-inline card-meta-mono">
-              {card.expiry}
-              <button
-                type="button"
-                className="cvv-copy-btn"
-                onClick={() => copyText(card.expiry, "expiry", "Expiry copied")}
-                aria-label={`Copy expiry for ${card.label}`}
-                title="Copy expiry"
-              >
-                {copiedField === "expiry" ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-              </button>
-            </span>
-          </div>
-          <div>
-            <span className="card-meta-label">CVV</span>
-            <span className="cvv-inline card-meta-mono">
-              {revealed ? card.cvv : "•••"}
-              <button
-                type="button"
-                className="cvv-copy-btn"
-                onClick={() => copyText(card.cvv, "cvv", "CVV copied")}
-                aria-label={`Copy CVV for ${card.label}`}
-                title="Copy CVV"
-              >
-                {copiedField === "cvv" ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-              </button>
-            </span>
-          </div>
-        </div>
+        <span className="card-meta-value card-meta-holder">{card.cardholderName}</span>
         <NetworkMark network={card.network} />
       </footer>
 

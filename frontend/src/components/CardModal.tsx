@@ -238,27 +238,29 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                 </div>
               </header>
 
-              <div className="card-middle">
-                <p className="card-number">{previewNumber}</p>
+              <div className="card-center-block">
+                <div className="card-center-info">
+                  <div className="card-middle">
+                    <p className="card-number">{previewNumber}</p>
+                  </div>
+
+                  <div className="card-expiry-row">
+                    <div>
+                      <span className="card-meta-label">Expires</span>
+                      <span className="card-meta-mono">{expiry || "MM/YY"}</span>
+                    </div>
+                    <div>
+                      <span className="card-meta-label">CVV</span>
+                      <span className="card-meta-mono">{cvv ? "•".repeat(cvv.length) : "•••"}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <footer className="card-bottom">
-                <div className="card-meta-group">
-                  <div>
-                    <span className="card-meta-label">Cardholder</span>
-                    <span className="card-meta-value card-meta-holder">
-                      {cardholderName.trim() || "Your Name"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="card-meta-label">Expires</span>
-                    <span className="card-meta-mono">{expiry || "MM/YY"}</span>
-                  </div>
-                  <div>
-                    <span className="card-meta-label">CVV</span>
-                    <span className="card-meta-mono">{cvv ? "•".repeat(cvv.length) : "•••"}</span>
-                  </div>
-                </div>
+                <span className="card-meta-value card-meta-holder">
+                  {cardholderName.trim() || "Your Name"}
+                </span>
                 <NetworkMark network={previewNetwork} />
               </footer>
             </div>
