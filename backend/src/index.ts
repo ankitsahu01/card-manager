@@ -495,6 +495,32 @@ app.get("/api/cards", async (req: Request, res: Response, next: NextFunction) =>
   }
 });
 
+const hasDuplicateCardNumber = async (
+  db: Awaited<ReturnType<typeof getDb>>,
+  userId: string,
+  cardNumber: string,
+  excludeCardId?: string
+): Promise<boolean> => {
+  const last4 = cardNumber.slice(-4);
+  const candidates = await db.execute({
+    sql: `SELECT id, encrypted_payload, iv, auth_tag, key_version
+          FROM cards
+          WHERE user_id = ? AND last4 = ?`,
+    args: [userId, last4],
+  });
+  for (const row of candidates.rows as unknown as CardRow[]) {
+    if (excludeCardId && row.id === excludeCardId) continue;
+    const secret = decryptPayload(userId, row.id, {
+      encryptedPayload: row.encrypted_payload,
+      iv: row.iv,
+      authTag: row.auth_tag,
+      keyVersion: row.key_version,
+    });
+    if (secret.cardNumber === cardNumber) return true;
+  }
+  return false;
+};
+
 app.post("/api/cards", async (req: Request, res: Response, next: NextFunction) => {
   const parsed = createCardSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -523,6 +549,11 @@ app.post("/api/cards", async (req: Request, res: Response, next: NextFunction) =
     });
 
     const db = await getDb();
+    if (await hasDuplicateCardNumber(db, userId, input.cardNumber)) {
+      res.status(409).json({ error: "This card is already saved" });
+      return;
+    }
+
     await db.execute({
       sql: `INSERT INTO cards (
               id, user_id, card_type, label, network, finish, last4,
@@ -602,6 +633,13 @@ app.put("/api/cards/:id", async (req: Request, res: Response, next: NextFunction
     });
 
     const cardNumber = input.cardNumber ?? existingSecret.cardNumber;
+    if (
+      cardNumber !== existingSecret.cardNumber &&
+      (await hasDuplicateCardNumber(db, userId, cardNumber, cardId))
+    ) {
+      res.status(409).json({ error: "This card is already saved" });
+      return;
+    }
     const cvv = input.cvv ?? existingSecret.cvv;
     const network = input.network ?? detectNetwork(cardNumber);
     const last4 = cardNumber.slice(-4);
