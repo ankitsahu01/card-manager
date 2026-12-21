@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState, type CSSProperties } from "react";
 import { Card, CardPayload, CardType } from "../types";
 import { CloseIcon, FlowerSpinner, NetworkMark } from "./Icons";
 import { BankLogo, getBankTheme } from "./BankLogo";
+import { isCardExpired } from "./CardTile";
 
 interface CardModalProps {
   open: boolean;
@@ -19,25 +20,6 @@ const formatNumberInput = (raw: string) =>
 const formatExpiryInput = (raw: string) => {
   const digits = raw.replace(/\D/g, "").slice(0, 4);
   return digits.length >= 3 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
-};
-
-const isExpiryInPast = (mmYY: string): boolean => {
-  if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(mmYY)) return false;
-  const [mmStr, yyStr] = mmYY.split("/");
-  const mm = Number(mmStr);
-  const yyyy = 2000 + Number(yyStr);
-  const now = new Date();
-  const curYear = now.getFullYear();
-  const curMonth = now.getMonth() + 1;
-  return yyyy < curYear || (yyyy === curYear && mm < curMonth);
-};
-
-const detectPreviewNetwork = (digits: string): string => {
-  if (/^4/.test(digits)) return "Visa";
-  if (/^(5[1-5]|2[2-7])/.test(digits)) return "Mastercard";
-  if (/^3[47]/.test(digits)) return "Amex";
-  if (/^(60|65|81|82|508)/.test(digits)) return "RuPay";
-  return "Visa Platinum";
 };
 
 export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps) {
@@ -137,7 +119,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
         setSaving(false);
         return;
       }
-      if (isExpiryInPast(trimmedExpiry)) {
+      if (isCardExpired(trimmedExpiry)) {
         setError("Expiry date cannot be in the past");
         setSaving(false);
         return;

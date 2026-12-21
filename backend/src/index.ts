@@ -474,13 +474,27 @@ app.post("/api/lock/passkey/verify", async (req: Request, res: Response, next: N
 
 app.use("/api/cards", requireUnlocked);
 
+const CARD_COLUMNS = `id, user_id, card_type, label, network, finish, last4,
+                    encrypted_payload, iv, auth_tag, key_version, created_at, updated_at`;
+
+const getCardRow = async (
+  db: Awaited<ReturnType<typeof getDb>>,
+  cardId: string,
+  userId: string
+): Promise<CardRow | null> => {
+  const res = await db.execute({
+    sql: `SELECT ${CARD_COLUMNS} FROM cards WHERE id = ? AND user_id = ?`,
+    args: [cardId, userId],
+  });
+  return (res.rows[0] as unknown as CardRow) ?? null;
+};
+
 app.get("/api/cards", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.sub;
     const db = await getDb();
     const result = await db.execute({
-      sql: `SELECT id, user_id, card_type, label, network, finish, last4,
-                   encrypted_payload, iv, auth_tag, key_version, created_at, updated_at
+      sql: `SELECT ${CARD_COLUMNS}
             FROM cards
             WHERE user_id = ?
             ORDER BY created_at DESC`,
@@ -574,16 +588,10 @@ app.post("/api/cards", async (req: Request, res: Response, next: NextFunction) =
       ],
     });
 
-    const created = await db.execute({
-      sql: `SELECT id, user_id, card_type, label, network, finish, last4,
-                   encrypted_payload, iv, auth_tag, key_version, created_at, updated_at
-            FROM cards
-            WHERE id = ? AND user_id = ?`,
-      args: [id, userId],
-    });
+    const created = await getCardRow(db, id, userId);
 
     res.status(201).json({
-      card: toCardDto(created.rows[0] as unknown as CardRow, userId),
+      card: toCardDto(created!, userId),
     });
   } catch (err) {
     next(err);
@@ -611,20 +619,12 @@ app.put("/api/cards/:id", async (req: Request, res: Response, next: NextFunction
     const input = parsed.data;
     const db = await getDb();
 
-    const existingRes = await db.execute({
-      sql: `SELECT id, user_id, card_type, label, network, finish, last4,
-                   encrypted_payload, iv, auth_tag, key_version, created_at, updated_at
-            FROM cards
-            WHERE id = ? AND user_id = ?`,
-      args: [cardId, userId],
-    });
-
-    if (existingRes.rows.length === 0) {
+    const existingRow = await getCardRow(db, cardId, userId);
+    if (!existingRow) {
       res.status(404).json({ error: "Card not found" });
       return;
     }
 
-    const existingRow = existingRes.rows[0] as unknown as CardRow;
     const existingSecret = decryptPayload(userId, cardId, {
       encryptedPayload: existingRow.encrypted_payload,
       iv: existingRow.iv,
@@ -692,16 +692,10 @@ app.put("/api/cards/:id", async (req: Request, res: Response, next: NextFunction
       return;
     }
 
-    const refreshed = await db.execute({
-      sql: `SELECT id, user_id, card_type, label, network, finish, last4,
-                   encrypted_payload, iv, auth_tag, key_version, created_at, updated_at
-            FROM cards
-            WHERE id = ? AND user_id = ?`,
-      args: [cardId, userId],
-    });
+    const refreshed = await getCardRow(db, cardId, userId);
 
     res.json({
-      card: toCardDto(refreshed.rows[0] as unknown as CardRow, userId),
+      card: toCardDto(refreshed!, userId),
     });
   } catch (err) {
     next(err);
