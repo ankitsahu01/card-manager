@@ -1216,6 +1216,14 @@ textarea:focus-visible,
   border-bottom: 1px solid var(--outline-variant);
 }
 
+.modal-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
 .modal-title {
   margin: 0;
   font-family: var(--font-display);

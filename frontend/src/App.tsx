@@ -805,20 +805,29 @@ export default function App() {
           }}
         >
           <div className="modal-panel modal-panel-sm">
-            <h2 id="logout-dialog-title" className="modal-title">
-              Log out of CC Manage?
-            </h2>
+            <div className="modal-top-row">
+              <h2 id="logout-dialog-title" className="modal-title">
+                Log out of CC Manage?
+              </h2>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setLogoutOpen(false)}
+                aria-label="Close dialog"
+              >
+                <CloseIcon />
+              </button>
+            </div>
             <p className="modal-desc">
               Your stored card details remain safely encrypted in your vault.
             </p>
             <footer className="modal-footer-plain">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setLogoutOpen(false)}
-              >
-                Stay Signed In
-              </button>
+              {lockStatus.hasMpin && (
+                <button type="button" className="btn btn-secondary" onClick={lockNow}>
+                  <LockIcon size={15} />
+                  <span>Lock App</span>
+                </button>
+              )}
               <button type="button" className="btn btn-primary" onClick={handleLogout}>
                 Log Out
               </button>
