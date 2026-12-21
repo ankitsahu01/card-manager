@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
 import { api, ApiError } from "../api";
 import { AuthUser, LockStatus } from "../types";
@@ -23,7 +23,6 @@ export function LockScreen({
   const [mpin, setMpin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const bioPromptedRef = useRef(false);
   const digitRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const handleBiometric = async () => {
@@ -43,14 +42,6 @@ export function LockScreen({
       setBusy(false);
     }
   };
-
-  useEffect(() => {
-    if (hasPasskey && !bioPromptedRef.current) {
-      bioPromptedRef.current = true;
-      void handleBiometric();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasPasskey]);
 
   const submitMpin = async (pin: string) => {
     if (busy || pin.length !== 4) return;
@@ -146,7 +137,7 @@ export function LockScreen({
                 inputMode="numeric"
                 maxLength={4}
                 autoComplete={idx === 0 ? "one-time-code" : "off"}
-                autoFocus={!hasPasskey && idx === 0}
+                autoFocus={idx === 0}
                 disabled={busy}
                 value={mpin[idx] || ""}
                 onChange={(e) => handleDigitChange(idx, e.target.value)}
