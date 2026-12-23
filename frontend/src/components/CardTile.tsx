@@ -28,7 +28,7 @@ const formatCardNumber = (digits: string, revealed: boolean, last4: string) => {
   return digits.replace(/(\d{4})(?=\d)/g, "$1 ");
 };
 
-const AUTO_HIDE_MS = 20_000;
+const AUTO_HIDE_MS = 30_000;
 
 const formatOrdinal = (day: number): string => {
   const mod100 = day % 100;
@@ -302,7 +302,7 @@ export function CardTile({ card, onEdit, onDelete, onTogglePaid, onToast }: Card
             className="card-icon-btn"
             onClick={toggleReveal}
             aria-label={revealed ? `Hide ${card.label} details` : `Reveal ${card.label} details`}
-            title={revealed ? "Hide details" : "Show details (auto-hides in 20s)"}
+            title={revealed ? "Hide details" : "Show details (auto-hides in 30s)"}
           >
             {revealed ? <EyeOffIcon /> : <EyeIcon />}
           </button>
