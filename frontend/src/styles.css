@@ -1278,6 +1278,12 @@ textarea:focus-visible,
   color: var(--on-surface-variant);
 }
 
+.field-error {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--error);
+}
+
 .input {
   width: 100%;
   padding: 9px 12px;

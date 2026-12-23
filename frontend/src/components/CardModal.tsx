@@ -33,6 +33,22 @@ const detectNetworkFromDigits = (digits: string): string => {
   return "";
 };
 
+const isValidLuhn = (digits: string): boolean => {
+  if (!/^\d{12,19}$/.test(digits)) return false;
+  let sum = 0;
+  let alt = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let n = digits.charCodeAt(i) - 48;
+    if (alt) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    sum += n;
+    alt = !alt;
+  }
+  return sum % 10 === 0;
+};
+
 export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps) {
   const [cardType, setCardType] = useState<CardType>("Credit");
   const [label, setLabel] = useState("");
@@ -169,6 +185,11 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
         dueDay: parsedDue,
       };
       if (digits) {
+        if (!isValidLuhn(digits)) {
+          setError("Invalid card number");
+          setSaving(false);
+          return;
+        }
         payload.cardNumber = digits;
       } else if (!editingCard) {
         setError("Card number is required");
@@ -331,6 +352,9 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                   }
                 }}
               />
+              {digits.length >= 12 && !isValidLuhn(digits) && (
+                <span className="field-error">Invalid card number</span>
+              )}
             </label>
 
             <div className="field-row-2">
