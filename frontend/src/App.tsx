@@ -47,6 +47,9 @@ const isIosDevice = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
+const isMobileDevice = () =>
+  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || isIosDevice();
+
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -452,7 +455,7 @@ export default function App() {
     }
   };
 
-  const canInstall = !isStandalonePwa() && (Boolean(installPrompt) || isIosDevice());
+  const canInstall = !isStandalonePwa() && (Boolean(installPrompt) || isMobileDevice());
 
   const handleInstallClick = async () => {
     if (installPrompt) {
@@ -850,18 +853,29 @@ export default function App() {
             <h2 id="ios-install-title" className="modal-title">
               Add CC Manage to Home Screen
             </h2>
-            <ol className="ios-install-steps">
-              <li>
-                Tap the{" "}
-                <span className="ios-share-inline">
-                  <ShareIcon size={15} /> Share
-                </span>{" "}
-                button in Safari&apos;s toolbar.
-              </li>
-              <li>
-                Scroll down and tap <strong>Add to Home Screen</strong>.
-              </li>
-            </ol>
+            {isIosDevice() ? (
+              <ol className="ios-install-steps">
+                <li>
+                  Tap the{" "}
+                  <span className="ios-share-inline">
+                    <ShareIcon size={15} /> Share
+                  </span>{" "}
+                  button in Safari&apos;s toolbar.
+                </li>
+                <li>
+                  Scroll down and tap <strong>Add to Home Screen</strong>.
+                </li>
+              </ol>
+            ) : (
+              <ol className="ios-install-steps">
+                <li>
+                  Tap your browser&apos;s menu button (<strong>⋮</strong> or <strong>≡</strong>).
+                </li>
+                <li>
+                  Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
+                </li>
+              </ol>
+            )}
             <footer className="modal-footer-plain">
               <button
                 type="button"
