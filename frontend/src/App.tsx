@@ -346,6 +346,7 @@ export default function App() {
         c.cardholderName.toLowerCase().includes(query) ||
         c.label.toLowerCase().includes(query) ||
         c.network.toLowerCase().includes(query) ||
+        c.last4.toLowerCase().includes(query) ||
         c.notes.toLowerCase().includes(query)
       );
     });
@@ -632,7 +633,7 @@ export default function App() {
                 type="text"
                 className="search-input"
                 aria-label="Search cards"
-                placeholder="Search label, name, network, notes..."
+                placeholder="Search label, name, card last 4 digits, notes..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
