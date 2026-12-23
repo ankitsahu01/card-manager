@@ -1518,13 +1518,13 @@ textarea:focus-visible,
 
 .mpin-box-dot {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  line-height: 1;
-  color: var(--on-surface);
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--on-surface);
+  transform: translate(-50%, -50%);
   pointer-events: none;
   user-select: none;
 }

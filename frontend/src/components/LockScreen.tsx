@@ -145,11 +145,7 @@ export function LockScreen({
                   className="mpin-box mpin-box-masked"
                   aria-label={`MPIN digit ${idx + 1}`}
                 />
-                {mpin[idx] && (
-                  <span className="mpin-box-dot" aria-hidden="true">
-                    •
-                  </span>
-                )}
+                {mpin[idx] && <span className="mpin-box-dot" aria-hidden="true" />}
               </div>
             ))}
           </div>
