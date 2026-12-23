@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState, type CSSProperties } from "react";
+import { FormEvent, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Card, CardPayload, CardType } from "../types";
 import { CloseIcon, FlowerSpinner, NetworkMark } from "./Icons";
 import { BankLogo, getBankTheme } from "./BankLogo";
@@ -22,6 +22,17 @@ const formatExpiryInput = (raw: string) => {
   return digits.length >= 3 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
 };
 
+const detectNetworkFromDigits = (digits: string): string => {
+  if (/^4/.test(digits)) return "Visa";
+  if (/^(5[1-5]|222[1-9]|22[3-9]\d|2[3-6]\d{2}|27[01]\d|2720)/.test(digits)) return "Mastercard";
+  if (/^3[47]/.test(digits)) return "Amex";
+  if (/^6011/.test(digits)) return "Discover";
+  if (/^(6521|6522|60|81|82|508|353|356)/.test(digits)) return "RuPay";
+  if (/^6(4[4-9]|5)/.test(digits)) return "Discover";
+  if (/^(30[0-5]|36|38)/.test(digits)) return "Diners";
+  return "";
+};
+
 export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps) {
   const [cardType, setCardType] = useState<CardType>("Credit");
   const [label, setLabel] = useState("");
@@ -37,6 +48,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
   const [saving, setSaving] = useState(false);
   const [rendered, setRendered] = useState(open);
   const [visible, setVisible] = useState(false);
+  const networkManualRef = useRef(false);
 
   useEffect(() => {
     if (open) {
@@ -59,6 +71,7 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
     if (!open) return;
     setError(null);
     setSaving(false);
+    networkManualRef.current = Boolean(editingCard);
     if (editingCard) {
       setCardType(editingCard.cardType);
       setLabel(editingCard.label);
@@ -310,7 +323,13 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                 required={!editingCard}
                 placeholder={editingCard ? `•••• •••• •••• ${editingCard.last4}` : "4532 8910 4421 9084"}
                 value={cardNumber}
-                onChange={(e) => setCardNumber(formatNumberInput(e.target.value))}
+                onChange={(e) => {
+                  const formatted = formatNumberInput(e.target.value);
+                  setCardNumber(formatted);
+                  if (!editingCard && !networkManualRef.current) {
+                    setNetwork(detectNetworkFromDigits(formatted.replace(/\D/g, "")));
+                  }
+                }}
               />
             </label>
 
@@ -357,7 +376,11 @@ export function CardModal({ open, editingCard, onClose, onSave }: CardModalProps
                   maxLength={40}
                   placeholder="e.g., Visa Platinum"
                   value={network}
-                  onChange={(e) => setNetwork(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    networkManualRef.current = !editingCard ? next.trim().length > 0 : true;
+                    setNetwork(next);
+                  }}
                 />
               </label>
 
