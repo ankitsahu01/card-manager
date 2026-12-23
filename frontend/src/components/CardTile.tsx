@@ -8,6 +8,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   NetworkMark,
+  ShareIcon,
   TrashIcon,
 } from "./Icons";
 import { BankLogo, getBankTheme } from "./BankLogo";
@@ -152,6 +153,25 @@ export function CardTile({ card, onEdit, onDelete, onTogglePaid, onToast }: Card
     }
   };
 
+  const shareCard = async () => {
+    const formattedNumber = card.cardNumber.replace(/(\d{4})(?=\d)/g, "$1 ");
+    const text = `${card.label} - ${card.network}\n${formattedNumber}\n${card.expiry}\n${card.cvv}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      onToast("Card details copied to share");
+    } catch {
+      onToast("Could not share card details");
+    }
+  };
+
   const expired = isCardExpired(card.expiry);
   const currentDueKey = card.cardType === "Credit" && card.dueDay ? getNextDueDateKey(card.dueDay) : null;
   const isPaid = Boolean(currentDueKey && card.paidForDueDate === currentDueKey);
@@ -276,15 +296,26 @@ export function CardTile({ card, onEdit, onDelete, onTogglePaid, onToast }: Card
           </div>
         </div>
 
-        <button
-          type="button"
-          className="card-icon-btn"
-          onClick={toggleReveal}
-          aria-label={revealed ? `Hide ${card.label} details` : `Reveal ${card.label} details`}
-          title={revealed ? "Hide details" : "Show details (auto-hides in 20s)"}
-        >
-          {revealed ? <EyeOffIcon /> : <EyeIcon />}
-        </button>
+        <div className="card-actions-inline">
+          <button
+            type="button"
+            className="card-icon-btn"
+            onClick={toggleReveal}
+            aria-label={revealed ? `Hide ${card.label} details` : `Reveal ${card.label} details`}
+            title={revealed ? "Hide details" : "Show details (auto-hides in 20s)"}
+          >
+            {revealed ? <EyeOffIcon /> : <EyeIcon />}
+          </button>
+          <button
+            type="button"
+            className="card-icon-btn"
+            onClick={() => void shareCard()}
+            aria-label={`Share ${card.label}`}
+            title="Share card"
+          >
+            <ShareIcon size={15} />
+          </button>
+        </div>
       </div>
 
       <footer className="card-bottom">
