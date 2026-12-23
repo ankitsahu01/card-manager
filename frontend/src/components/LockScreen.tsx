@@ -128,23 +128,29 @@ export function LockScreen({
           <span className="lock-label">Enter 4-digit MPIN</span>
           <div className="mpin-boxes" role="group" aria-label="4-digit MPIN">
             {[0, 1, 2, 3].map((idx) => (
-              <input
-                key={idx}
-                ref={(el) => {
-                  digitRefs.current[idx] = el;
-                }}
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                autoComplete={idx === 0 ? "one-time-code" : "off"}
-                autoFocus={idx === 0}
-                disabled={busy}
-                value={mpin[idx] || ""}
-                onChange={(e) => handleDigitChange(idx, e.target.value)}
-                onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                className="mpin-box"
-                aria-label={`MPIN digit ${idx + 1}`}
-              />
+              <div key={idx} className="mpin-box-wrap">
+                <input
+                  ref={(el) => {
+                    digitRefs.current[idx] = el;
+                  }}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  autoComplete={idx === 0 ? "one-time-code" : "off"}
+                  autoFocus={idx === 0}
+                  disabled={busy}
+                  value={mpin[idx] || ""}
+                  onChange={(e) => handleDigitChange(idx, e.target.value)}
+                  onKeyDown={(e) => handleDigitKeyDown(idx, e)}
+                  className="mpin-box mpin-box-masked"
+                  aria-label={`MPIN digit ${idx + 1}`}
+                />
+                {mpin[idx] && (
+                  <span className="mpin-box-dot" aria-hidden="true">
+                    •
+                  </span>
+                )}
+              </div>
             ))}
           </div>
         </div>
