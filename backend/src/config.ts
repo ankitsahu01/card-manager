@@ -6,6 +6,10 @@ export interface AppConfig {
   tursoAuthToken: string;
   corsOrigin: string | null;
   isProduction: boolean;
+  groqApiKey: string | null;
+  groqModel: string;
+  tavilyApiKey: string | null;
+  serperApiKey: string | null;
 }
 
 const normalizeOrigin = (value?: string): string | null => {
@@ -61,6 +65,10 @@ export const getConfig = (): AppConfig => {
     tursoAuthToken,
     corsOrigin,
     isProduction,
+    groqApiKey: process.env.GROQ_API_KEY?.trim() || null,
+    groqModel: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b",
+    tavilyApiKey: process.env.TAVILY_API_KEY?.trim() || null,
+    serperApiKey: process.env.SERPER_API_KEY?.trim() || null,
   };
   return cachedConfig;
 };

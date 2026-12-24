@@ -145,6 +145,28 @@ export const passkeyVerifySchema = z
   })
   .strict();
 
+export const cardOffersRequestSchema = z
+  .object({
+    force: z.boolean().optional().default(false),
+  })
+  .strict();
+
+export const offersChatSchema = z
+  .object({
+    message: z.string().trim().min(1, "Message is required").max(400),
+    history: z
+      .array(
+        z.object({
+          role: z.enum(["user", "assistant"]),
+          content: z.string().trim().min(1).max(800),
+        })
+      )
+      .max(6)
+      .optional()
+      .default([]),
+  })
+  .strict();
+
 export const detectNetwork = (digits: string): CardNetwork => {
   if (/^4/.test(digits)) return "Visa";
   if (/^(5[1-5]|2[2-7])/.test(digits)) return "Mastercard";

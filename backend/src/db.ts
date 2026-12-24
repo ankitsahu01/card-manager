@@ -51,6 +51,14 @@ export const getDb = async (): Promise<Client> => {
       await client!.execute(
         `CREATE INDEX IF NOT EXISTS idx_passkeys_user_id ON user_passkeys(user_id)`
       );
+      await client!.execute(`
+        CREATE TABLE IF NOT EXISTS card_offers_cache (
+          cache_key TEXT PRIMARY KEY,
+          offers_json TEXT NOT NULL,
+          live_search INTEGER NOT NULL DEFAULT 0,
+          fetched_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )
+      `);
     })().catch((err) => {
       schemaReady = null;
       throw err;
