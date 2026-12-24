@@ -56,6 +56,7 @@ export function OffersChatModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -69,6 +70,7 @@ export function OffersChatModal({
   useEffect(() => {
     if (!open) return;
     threadEndRef.current?.scrollIntoView({ behavior: "auto" });
+    inputRef.current?.focus();
   }, [open]);
 
   useEffect(() => {
@@ -186,6 +188,7 @@ export function OffersChatModal({
 
           <form onSubmit={handleSubmit} className="offers-chat-form">
             <input
+              ref={inputRef}
               type="text"
               className="input"
               maxLength={400}
