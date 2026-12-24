@@ -88,7 +88,11 @@ export function OffersChatModal({
     setBusy(true);
 
     try {
-      const res = await api.chatOffers(trimmed, messages.slice(-6));
+      const historyPayload = messages.slice(-6).map((m) => ({
+        role: m.role,
+        content: m.content.slice(0, 2500),
+      }));
+      const res = await api.chatOffers(trimmed, historyPayload);
       setMessages([...nextHistory, { role: "assistant", content: res.reply }]);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {

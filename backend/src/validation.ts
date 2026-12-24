@@ -158,7 +158,7 @@ export const offersChatSchema = z
       .array(
         z.object({
           role: z.enum(["user", "assistant"]),
-          content: z.string().trim().min(1).max(800),
+          content: z.string().trim().min(1).max(2500),
         })
       )
       .max(6)
