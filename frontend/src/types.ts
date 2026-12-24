@@ -47,3 +47,22 @@ export interface CardPayload {
   dueDay?: number | null;
   paidForDueDate?: string | null;
 }
+
+export interface CardOfferItem {
+  platform: string;
+  title: string;
+  details: string;
+}
+
+export interface CardOffersResponse {
+  summary: string;
+  offers: CardOfferItem[];
+  liveSearch: boolean;
+  cached: boolean;
+  fetchedAt: string;
+}
+
+export interface OffersChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}

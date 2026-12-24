@@ -1,4 +1,4 @@
-import { AuthUser, Card, CardPayload, LockStatus } from "./types";
+import { AuthUser, Card, CardOffersResponse, CardPayload, LockStatus, OffersChatMessage } from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -104,5 +104,15 @@ export const api = {
   deleteCard: (id: string) =>
     request<void>(`/api/cards/${encodeURIComponent(id)}`, {
       method: "DELETE",
+    }),
+  getCardOffers: (id: string, force = false) =>
+    request<CardOffersResponse>(`/api/cards/${encodeURIComponent(id)}/offers`, {
+      method: "POST",
+      body: JSON.stringify({ force }),
+    }),
+  chatOffers: (message: string, history: OffersChatMessage[]) =>
+    request<{ reply: string; liveSearch: boolean }>("/api/offers/chat", {
+      method: "POST",
+      body: JSON.stringify({ message, history }),
     }),
 };
