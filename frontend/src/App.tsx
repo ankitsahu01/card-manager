@@ -14,6 +14,12 @@ const AppLockModal = lazy(() =>
 const LockScreen = lazy(() =>
   import("./components/LockScreen").then((m) => ({ default: m.LockScreen }))
 );
+const CardOffersModal = lazy(() =>
+  import("./components/CardOffersModal").then((m) => ({ default: m.CardOffersModal }))
+);
+const OffersChatModal = lazy(() =>
+  import("./components/OffersChatModal").then((m) => ({ default: m.OffersChatModal }))
+);
 import {
   ArrowDownIcon,
   CheckIcon,
@@ -26,6 +32,7 @@ import {
   PlusIcon,
   SearchIcon,
   ShareIcon,
+  SparklesIcon,
   WalletIcon,
 } from "./components/Icons";
 
@@ -81,6 +88,9 @@ export default function App() {
   const [iosInstallOpen, setIosInstallOpen] = useState(false);
   const [lockStatus, setLockStatus] = useState<LockStatus>(DEFAULT_LOCK_STATUS);
   const [appLockOpen, setAppLockOpen] = useState(false);
+  const [offersTarget, setOffersTarget] = useState<Card | null>(null);
+  const [offersChatOpen, setOffersChatOpen] = useState(false);
+  const [offersChatMounted, setOffersChatMounted] = useState(false);
   const lastActiveAtRef = useRef<number>(Date.now());
 
   const showToast = useCallback((message: string) => {
@@ -89,9 +99,31 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2200);
   }, []);
 
+  const anyModalOpen =
+    modalOpen ||
+    Boolean(deleteTarget) ||
+    logoutOpen ||
+    iosInstallOpen ||
+    appLockOpen ||
+    Boolean(offersTarget) ||
+    offersChatOpen;
+
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [anyModalOpen]);
+
   useEffect(() => {
     if (modalOpen) setCardModalMounted(true);
   }, [modalOpen]);
+
+  useEffect(() => {
+    if (offersChatOpen) setOffersChatMounted(true);
+  }, [offersChatOpen]);
 
   useEffect(() => {
     return () => {
@@ -142,6 +174,9 @@ export default function App() {
     setDeleteTarget(null);
     setLogoutOpen(false);
     setAppLockOpen(false);
+    setOffersTarget(null);
+    setOffersChatOpen(false);
+    setOffersChatMounted(false);
     setMenuOpen(false);
     setLockStatus((prev) => (prev.hasMpin ? { ...prev, unlocked: false } : prev));
     void api.lockApp().catch(() => {});
@@ -271,6 +306,9 @@ export default function App() {
     sessionStorage.removeItem("cc_unlocked");
     setLockStatus(DEFAULT_LOCK_STATUS);
     setAppLockOpen(false);
+    setOffersTarget(null);
+    setOffersChatOpen(false);
+    setOffersChatMounted(false);
     setLogoutOpen(false);
     setMenuOpen(false);
     setModalOpen(false);
@@ -417,7 +455,7 @@ export default function App() {
   }
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!isStandalonePwa() || modalOpen || deleteTarget || logoutOpen || iosInstallOpen || loadingCards || refreshing) return;
+    if (!isStandalonePwa() || anyModalOpen || loadingCards || refreshing) return;
     if (window.scrollY <= 0 && e.touches.length === 1) {
       pullStartYRef.current = e.touches[0].clientY;
       setPulling(true);
@@ -625,6 +663,15 @@ export default function App() {
               ))}
             </div>
 
+            <button
+              type="button"
+              className="offers-btn"
+              onClick={() => setOffersChatOpen(true)}
+            >
+              <SparklesIcon size={15} />
+              <span>Offers</span>
+            </button>
+
             <div className="search-box">
               <span className="search-icon">
                 <SearchIcon size={15} />
@@ -696,6 +743,7 @@ export default function App() {
                 }}
                 onDelete={(c) => setDeleteTarget(c)}
                 onTogglePaid={handleTogglePaid}
+                onOpenOffers={setOffersTarget}
                 onToast={showToast}
               />
             ))}
@@ -761,6 +809,38 @@ export default function App() {
               setAuthError(message);
             }}
             onToast={showToast}
+          />
+        </Suspense>
+      )}
+
+      {offersTarget && (
+        <Suspense fallback={null}>
+          <CardOffersModal
+            card={offersTarget}
+            onClose={() => setOffersTarget(null)}
+            onSessionExpired={(message) => {
+              sessionStorage.removeItem("cc_unlocked");
+              setUser(null);
+              setCards([]);
+              setAuthError(message);
+            }}
+            onLocked={lockNow}
+          />
+        </Suspense>
+      )}
+
+      {offersChatMounted && (
+        <Suspense fallback={null}>
+          <OffersChatModal
+            open={offersChatOpen}
+            onClose={() => setOffersChatOpen(false)}
+            onSessionExpired={(message) => {
+              sessionStorage.removeItem("cc_unlocked");
+              setUser(null);
+              setCards([]);
+              setAuthError(message);
+            }}
+            onLocked={lockNow}
           />
         </Suspense>
       )}

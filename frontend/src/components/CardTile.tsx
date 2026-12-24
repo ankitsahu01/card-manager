@@ -9,6 +9,7 @@ import {
   EyeOffIcon,
   NetworkMark,
   ShareIcon,
+  SparklesIcon,
   TrashIcon,
 } from "./Icons";
 import { BankLogo, getBankTheme } from "./BankLogo";
@@ -18,6 +19,7 @@ interface CardTileProps {
   onEdit: (card: Card) => void;
   onDelete: (card: Card) => void;
   onTogglePaid: (card: Card, paidForDueDate: string | null) => Promise<void> | void;
+  onOpenOffers: (card: Card) => void;
   onToast: (message: string) => void;
 }
 
@@ -104,7 +106,7 @@ const getUpcomingBadge = (
   return null;
 };
 
-export function CardTile({ card, onEdit, onDelete, onTogglePaid, onToast }: CardTileProps) {
+export function CardTile({ card, onEdit, onDelete, onTogglePaid, onOpenOffers, onToast }: CardTileProps) {
   const [revealed, setRevealed] = useState(false);
   const [copiedField, setCopiedField] = useState<"number" | "expiry" | "cvv" | null>(null);
   const [savingPaid, setSavingPaid] = useState(false);
@@ -224,6 +226,15 @@ export function CardTile({ card, onEdit, onDelete, onTogglePaid, onToast }: Card
           </div>
         </div>
         <div className="card-top-right">
+          <button
+            type="button"
+            className="card-icon-btn"
+            onClick={() => onOpenOffers(card)}
+            aria-label={`AI offers for ${card.label}`}
+            title="AI Offers"
+          >
+            <SparklesIcon size={15} />
+          </button>
           <button
             type="button"
             className="card-icon-btn"
